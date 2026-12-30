@@ -52,7 +52,7 @@ function testThemeMutationPerfGuards() {
   assert.ok(js.includes("healStructuralLandmarks"), "theme.js must include self-healing structural landmark tagging");
   assert.ok(js.includes("window.LiquidGlass ="), "theme.js must expose window.LiquidGlass diagnostic helper");
   assert.ok(css.includes('html[data-am-clarity="frosted"] [data-encore-id="chip"] > span'), "user.css must skip heavy backdrop-filter on flat controls in Frosted mode");
-  assert.ok(css.includes("prefers-reduced-transparency: reduce"), "user.css must respect prefers-reduced-transparency");
+  assert.ok(!css.includes("@media (prefers-reduced-transparency"), "user.css must not silently override explicit Liquid/Clear presets when Windows EnableTransparency=0");
 
   // Pass 3 guards: root Encore token remapping & Spicetify Marketplace restyle
   assert.ok(css.includes(".encore-dark-theme .encore-bright-accent-set"), "user.css must remap root Encore bright-accent tokens");
@@ -65,11 +65,6 @@ function testThemeMutationPerfGuards() {
   );
   assert.ok(css.includes('[data-testid="now-playing-bar"] .playback-progressbar .progress-bar'), "6px seek bar override must stay scoped to now-playing-bar");
   assert.ok(css.includes("#marketplace-update:hover {\n  background-color: var(--am-accent-hover) !important;") || css.includes("#marketplace-update:hover {\r\n  background-color: var(--am-accent-hover) !important;"), "#marketplace-update hover must keep accent hover contrast");
-  assert.ok(css.includes('html[data-am-mode="light"][data-am-clarity]'), "prefers-reduced-transparency must override frosted/clear specificity");
-  assert.ok(
-    css.indexOf("@media (prefers-reduced-transparency: reduce)") > css.indexOf('html[data-am-mode="light"][data-am-clarity="clear"]'),
-    "prefers-reduced-transparency block must come AFTER Clear clarity presets so Clear is overridden too"
-  );
   assert.ok(css.includes('[data-am-accent-tone="graphite"]'), "Auto monochrome fallback must trigger Graphite switch-thumb/artist-pill contrast rules");
 }
 

@@ -27,7 +27,7 @@ Active backlog for standalone **Liquid Glass**.
 ### Pass 2 — Update Resilience & Performance
 - [x] **Self-healing structural selectors + DevTools diagnostic check:** Detect missing Spicetify class-map hooks on startup, tag key landmarks via stable structural/ARIA/test-ID markers (`.am-npb-*`, `.am-vol-slider`, `.am-topbar`, `.am-main-scroller`, `.am-sidebar-header`) so the theme survives Spotify updates on day 1, and expose `window.LiquidGlass.diagnose()`.
 - [x] **Performance & contrast cleanup:**
-  - Skip heavy `backdrop-filter` on flat matte controls when Liquid Glass clarity is set to Frosted (plus full `prefers-reduced-transparency` coverage across all clarity presets).
+  - Skip heavy `backdrop-filter` on flat matte controls when Liquid Glass clarity is set to Frosted (keeping Liquid and Clear explicitly user-controlled even when Windows desktop transparency is disabled).
   - Cap all startup DOM retry loops in `theme.js` with `retryUntil()` (timer cancellation + mutation-driven late recovery, zero idle loops).
   - Aligned Dark-Orange (`on-accent = 111114`) and Light-Teal (`007A99` / `00627B` / `FFFFFF`, >= 4.5:1 WCAG AA contrast) between `color.ini` and `theme.js` with 100% automated parity checks across all 16 schemes.
 
