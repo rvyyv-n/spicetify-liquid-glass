@@ -66,6 +66,10 @@ function testThemeMutationPerfGuards() {
   assert.ok(css.includes('[data-testid="now-playing-bar"] .playback-progressbar .progress-bar'), "6px seek bar override must stay scoped to now-playing-bar");
   assert.ok(css.includes("#marketplace-update:hover {\n  background-color: var(--am-accent-hover) !important;") || css.includes("#marketplace-update:hover {\r\n  background-color: var(--am-accent-hover) !important;"), "#marketplace-update hover must keep accent hover contrast");
   assert.ok(css.includes('html[data-am-mode="light"][data-am-clarity]'), "prefers-reduced-transparency must override frosted/clear specificity");
+  assert.ok(
+    css.indexOf("@media (prefers-reduced-transparency: reduce)") > css.indexOf('html[data-am-mode="light"][data-am-clarity="clear"]'),
+    "prefers-reduced-transparency block must come AFTER Clear clarity presets so Clear is overridden too"
+  );
   assert.ok(css.includes('[data-am-accent-tone="graphite"]'), "Auto monochrome fallback must trigger Graphite switch-thumb/artist-pill contrast rules");
 }
 

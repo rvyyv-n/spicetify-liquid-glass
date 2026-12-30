@@ -30,7 +30,7 @@ for ($i = 0; $i -lt $ExtraArgs.Count; $i++) {
 if ($Help) {
     @"
 Usage: .\install.ps1 [options]
-  -Scheme <name> (--scheme <name>)  Initial color scheme (default: Dark; e.g. Light, Dark-Blue, Light-Pink)
+  -Scheme <name> (--scheme <name>)  Initial color scheme (default: Dark; e.g. Light, Dark-Blue, Light-Graphite)
   -Link          (--link)           Create a directory junction instead of copying (great for live edits; no admin needed)
   -Help          (-h, --help)       Show this help message
 "@

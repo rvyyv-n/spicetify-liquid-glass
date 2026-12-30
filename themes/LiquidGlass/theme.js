@@ -1216,7 +1216,11 @@
 
   function getSystemMode() {
     if (SYSTEM_MQL?.matches) return "Light";
-    if (AM_OS === "windows" && (cachedCompanionMode === "Light" || cachedCompanionMode === "Dark")) {
+    if (
+      AM_OS === "windows" &&
+      hasLocalVaultCompanion() &&
+      (cachedCompanionMode === "Light" || cachedCompanionMode === "Dark")
+    ) {
       return cachedCompanionMode;
     }
     return "Dark";
@@ -1418,6 +1422,8 @@
       const nextMode = nextSource === "system" ? getSystemMode() : saved.mode === "Light" ? "Light" : "Dark";
       const nextAcc = isValidAccent(saved.accent) ? saved.accent : accentsByMode[nextMode] || baseAccent;
       applyScheme(nextMode, nextAcc, nextSource);
+    } else if (saved) {
+      persistScheme();
     }
 
     closePicker(true);
@@ -1802,7 +1808,12 @@
     }
     closingPicker = el;
     el.classList.add("am-closing");
+    const onAnimEnd = (e) => {
+      if (e.target !== el) return;
+      finish();
+    };
     const finish = () => {
+      el.removeEventListener("animationend", onAnimEnd);
       if (pickerCloseTimer) {
         clearTimeout(pickerCloseTimer);
         pickerCloseTimer = 0;
@@ -1810,7 +1821,7 @@
       if (closingPicker === el) closingPicker = null;
       el.remove();
     };
-    el.addEventListener("animationend", finish, { once: true });
+    el.addEventListener("animationend", onAnimEnd);
     pickerCloseTimer = setTimeout(finish, 220);
   }
 

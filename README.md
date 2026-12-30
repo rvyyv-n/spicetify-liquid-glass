@@ -37,9 +37,9 @@
 ## Features
 
 - **Restrained Optical Liquid Glass:** Glass lives strictly on the floating navigation and control layer (floating player capsule, topbar capsules, popovers, tooltips, toasts, and context menus) while content surfaces stay calm, airy, and borderless.
-- **Dark Graphite, Light Frosted & System Auto:** Switch live anytime from the top-left sun/moon button, or pick `Auto` in Control Center to follow Windows/macOS appearance live with zero idle CPU and zero startup flash — your accent preference is saved independently per mode.
+- **Dark Graphite, Light Frosted & System Auto:** Switch live anytime from the top-left sun/moon button, or pick `Auto` in Control Center to follow OS appearance live with zero idle CPU and zero startup flash (on Windows, Spotify's CEF host forces `prefers-color-scheme: dark`, so live Windows Auto requires the [SpotiVault](https://github.com/rvyyv-n/spotivault) companion; macOS/Linux follow system appearance standalone) — your accent preference is saved independently per mode.
 - **Control Center Appearance Popover:** Click the colored glass dot in the top-right capsule to customize:
-  - **Auto (Album Art) + 8 Apple Accents** across **16 schemes** (Dynamic cover-matched accent with 4.5:1 WCAG contrast clamping & smooth `@property` cross-fades, plus Red, Graphite, Orange, Blue, Indigo, Purple, Teal, Green)
+  - **Auto (Album Art) + 8 Apple Accents** across **16 schemes** (Dynamic cover-matched accent with 4.5:1 WCAG contrast clamping & smooth `@property` cross-fades, plus Red, Graphite *(replaces legacy Pink)*, Orange, Blue, Indigo, Purple, Teal, Green)
   - **Appearance** (`Dark`, `Light`, `Auto`) & **Glass Clarity** (`Liquid`, `Frosted`, `Clear`) sliding spring controls
   - **Artist Hero Gradient** toggle for immersive artist headers
   - **Compact Player** toggle (tight single-capsule pill that hugs your active controls cleanly)

@@ -15,7 +15,7 @@ while [[ $# -gt 0 ]]; do
     -h|--help)
       cat <<'USAGE'
 Usage: ./install.sh [options]
-  --scheme <name>  Initial color scheme (default: Dark; e.g. Light, Dark-Blue, Light-Pink)
+  --scheme <name>  Initial color scheme (default: Dark; e.g. Light, Dark-Blue, Light-Graphite)
   --link           Symlink theme directory instead of copying (great for live edits)
 USAGE
       exit 0
