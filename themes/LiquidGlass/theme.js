@@ -1,5 +1,5 @@
 /*
- * Apple Music Liquid Glass Pro — Theme Runtime (v2.3)
+ * Liquid Glass — Theme Runtime (v2.3)
  *  - True Dark & Light Liquid Glass mode detection (data-am-mode)
  *  - Ambient album-art glass aura & smooth cover sync (full fallback chain)
  *  - Pointer-reactive specular lighting on floating glass capsules

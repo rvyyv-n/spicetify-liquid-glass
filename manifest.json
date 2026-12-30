@@ -1,15 +1,19 @@
 [
   {
-    "name": "Apple Music Liquid Glass Pro",
-    "description": "macOS Tahoe / iOS 26 Liquid Glass for Spotify: Dark Graphite & Light Frosted modes, 16 schemes (8 Apple accents), floating glass player capsule, and Control Center appearance popover.",
+    "name": "Liquid Glass",
+    "description": "macOS Tahoe / Apple Music-inspired Liquid Glass theme for Spotify: Dark Graphite & Light Frosted modes, 16 schemes (8 Apple accents), floating glass player capsule with spring Hover Volume, auto-hidden scrollbars, and Control Center appearance popover.",
     "preview": "images/preview.png",
     "readme": "README.md",
-    "usercss": "themes/AppleMusicLiquidGlassPro/user.css",
-    "schemes": "themes/AppleMusicLiquidGlassPro/color.ini",
+    "usercss": "themes/LiquidGlass/user.css",
+    "schemes": "themes/LiquidGlass/color.ini",
     "include": [
-      "https://cdn.jsdelivr.net/gh/mujtaba-jpj/spicetify-local-vault-liquid-glass@main/themes/AppleMusicLiquidGlassPro/theme.js"
+      "https://cdn.jsdelivr.net/gh/rvyyv-n/spicetify-liquid-glass@main/themes/LiquidGlass/theme.js"
     ],
     "authors": [
+      {
+        "name": "rvyyv-n",
+        "url": "https://github.com/rvyyv-n"
+      },
       {
         "name": "Mujtaba Abbas",
         "url": "https://github.com/mujtaba-jpj"
@@ -18,33 +22,17 @@
     "tags": [
       "liquid-glass",
       "apple-music",
+      "tahoe",
       "dark",
       "light",
       "glass",
       "glassmorphism",
       "frosted",
       "blur",
-      "macos"
-    ]
-  },
-  {
-    "name": "Local Vault",
-    "description": "macOS local music manager, link downloader (YouTube, SoundCloud, Bandcamp), automatic AI metadata & cover art tagger, native WAV artwork embedding, and Spotify Cloud Import integration.",
-    "preview": "images/local-vault-dark.png",
-    "readme": "README.md",
-    "authors": [
-      {
-        "name": "Mujtaba Abbas",
-        "url": "https://github.com/mujtaba-jpj"
-      }
-    ],
-    "tags": [
-      "local-files",
-      "downloader",
-      "metadata",
-      "ai",
-      "library",
-      "macos"
+      "macos",
+      "windows",
+      "linux",
+      "cross-platform"
     ]
   }
 ]
