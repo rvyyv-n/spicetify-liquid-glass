@@ -10,7 +10,7 @@
  *      * Rounds square covers cleanly (.am-r12) without touching circular artist images
  */
 
-(function appleMusicLiquidGlassPro() {
+(function liquidGlass() {
   const AM_OS = (() => {
     const plat = String(
       (typeof navigator !== "undefined" &&

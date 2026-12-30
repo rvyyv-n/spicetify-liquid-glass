@@ -26,7 +26,7 @@ Run after every edit to verify before replying:
 - **Inspect live Spotify 1.3.14+ bundles before writing selectors:** Verify against installed `xpui` (`xpui.js`, `dwp-now-playing-bar.js`, `dwp-panel-section.js`) rather than guessing class names.
 - **Notistack error toasts (`user.css`):** `Spicetify.showNotification(msg, true)` uses Notistack's `MaterialDesignContent`, applying solid red styling directly to `.notistack-MuiContent` (`[role="alert"]`). Style `.notistack-MuiContent` directly as Liquid Glass and strip `.notistack-MuiContent > div` (scoping the inner-div rule to `[role="alert"]:not(.notistack-MuiContent) > div`).
 - **Auto-hidden scrollbars & Windows chrome:** Keep scrollbars auto-hidden across panes until actively scrolled or grabbed; keep the Windows top-left menu glass pill scoped cleanly to Dark Mode; keep right-panel peek bleed and Home double hairline fixes intact.
-- **Performance guards (`theme.js`):** Keep MutationObserver ignoring playback timer text mutations (`playback-position`) and non-element nodes, and short-circuit cover walks inside `.lv-root` / `.am-local-vault` so companion apps like SpotiVault stay snappy.
+- **Performance guards (`theme.js`):** Keep MutationObserver filtering transient UI nodes via `isTransientUiNode` (ignoring `[data-testid="now-playing-bar"]` playback/slider updates and non-element nodes), keep `topBarStyleObs` scoped to `#main-view`, and short-circuit cover walks inside `.lv-root` / `.am-local-vault` so companion apps like SpotiVault stay snappy.
 
 ## Roadmap
 
