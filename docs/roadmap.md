@@ -9,27 +9,28 @@ Active backlog for standalone **Liquid Glass**.
   - Control Center appearance popover (accents, Liquid / Frosted / Clear clarity presets, Artist Hero Gradient toggle, Hover Volume toggle, Player Buttons toggles).
   - Floating Liquid Glass player capsule with spring-physics Hover Volume (GPU `scaleY` swell + uniform reveal).
   - Spotify 1.3.14 selector fixes, Windows Light Mode & top-left menu pill polish, auto-hidden scrollbars across all panes, collapsed right-panel peek fix, and Liquid Glass Notistack error toast styling.
+  - Light/Frosted artist & Cinema/Fullscreen fixes: Frosted Light artist-page player pill, Artist Pick `<section>` smoked-glass contrast fix, tightened adaptive artist title shadow, Cinema Mode `am-artist-immersive` + top-bar separation, Fullscreen top-bar z-index fix, and `/local-vault/lyrics` full-bleed lyrics integration.
   - Standalone cross-platform installers (`install.ps1`, `install.sh`, `revert.ps1`, `revert.sh`) that leave custom apps and extensions untouched.
 
 ---
 
-## Queued Passes
+## Completed Passes
 
 ### Pass 1 — Theme Polish & Control Center Upgrades
-- [ ] **System Auto Light/Dark toggle:** Follow Windows/macOS `prefers-color-scheme` live in Control Center (zero idle CPU, instant switching, no startup flash).
-- [ ] **Dynamic Album-Art Accent option:** Optional "Auto (Album Art)" accent swatch alongside the 8 curated Apple accents, with automatic 4.5:1 WCAG contrast clamping and smooth `@property` color cross-fades between tracks.
-- [ ] **Spring motion polish:**
-  - Match the song seek bar to the volume bar (GPU `scaleY` swell on hover/drag, knob bloom from `0.55`, smooth accent transition, 6px end insets).
-  - Add tight tactile click compression (`0.92–0.96` scale) on floating player & nav controls.
-  - Upgrade Control Center popover open/close, clarity segmented control (sliding glass pill), toggle switches, and context-menu entrance to snappy Apple spring curves (keeping content lists calm and instant).
+- [x] **System Auto Light/Dark toggle:** Follow Windows/macOS `prefers-color-scheme` live in Control Center (`Dark` / `Light` / `Auto` sliding segment, zero idle CPU, instant switching, synchronous pre-hydration with zero startup flash).
+- [x] **Dynamic Album-Art Accent option:** Optional "Auto (Album Art)" swatch alongside the 8 curated Apple accents, with automatic 4.5:1 WCAG contrast clamping against both surface and button ink, monochrome Graphite tone fallback, and smooth `@property` color cross-fades between tracks.
+- [x] **Spring motion polish:**
+  - Matched the song seek bar to the volume bar (GPU `scaleY` swell on hover/drag, knob bloom from `0.55`, smooth accent transition, 6px end insets, scoped strictly to `[data-testid="now-playing-bar"]`).
+  - Added tight tactile click compression (`0.92–0.95` scale) on floating player & nav controls.
+  - Upgraded Control Center popover open/close, Appearance & Clarity segmented controls (GPU sliding glass pill), toggle switches, and context-menu entrance to snappy Apple spring curves (respecting `prefers-reduced-motion`).
 
 ### Pass 2 — Update Resilience & Performance
-- [ ] **Self-healing structural selectors + DevTools diagnostic check:** Detect missing Spicetify class-map hooks on startup, tag key landmarks via stable structural/ARIA/test-ID markers so the theme survives Spotify updates on day 1, and expose a console helper reporting hook status.
-- [ ] **Performance & contrast cleanup:**
-  - Skip heavy `backdrop-filter` on flat controls when Liquid Glass clarity is off.
-  - Cap unbounded startup DOM retry loops in `theme.js`.
-  - Align remaining Dark-Orange and Light-Teal accent contrast values between `color.ini` and `theme.js`.
+- [x] **Self-healing structural selectors + DevTools diagnostic check:** Detect missing Spicetify class-map hooks on startup, tag key landmarks via stable structural/ARIA/test-ID markers (`.am-npb-*`, `.am-vol-slider`, `.am-topbar`, `.am-main-scroller`, `.am-sidebar-header`) so the theme survives Spotify updates on day 1, and expose `window.LiquidGlass.diagnose()`.
+- [x] **Performance & contrast cleanup:**
+  - Skip heavy `backdrop-filter` on flat matte controls when Liquid Glass clarity is set to Frosted (plus full `prefers-reduced-transparency` coverage across all clarity presets).
+  - Cap all startup DOM retry loops in `theme.js` with `retryUntil()` (timer cancellation + mutation-driven late recovery, zero idle loops).
+  - Aligned Dark-Orange (`on-accent = 111114`) and Light-Teal (`007A99` / `00627B` / `FFFFFF`, >= 4.5:1 WCAG AA contrast) between `color.ini` and `theme.js` with 100% automated parity checks across all 16 schemes.
 
-### Pass 3 — Deep Integration *(Lower Priority)*
-- [ ] **Root Spotify Encore design-token remapping:** Map Spotify's internal Encore color variables at root so newly introduced dialogs and surfaces inherit the palette automatically.
-- [ ] **Spicetify Marketplace restyle:** Match Marketplace cards, tabs, and filter pills to Liquid Glass capsules.
+### Pass 3 — Deep Integration
+- [x] **Root Spotify Encore design-token remapping:** Mapped Spotify's internal Encore color sets (`.encore-dark-theme`, `.encore-light-theme`, `.encore-bright-accent-set`, `.encore-positive-set`, `.encore-inverted-*`) at root before specialized rules so newly introduced dialogs and surfaces inherit Liquid Glass automatically with zero Spotify green leaks.
+- [x] **Spicetify Marketplace restyle:** Matched Marketplace tabs, search bar, sort/filter pills, cards, tags, install buttons, and settings/snippet modals to Liquid Glass capsules while keeping the card grid calm and borderless.

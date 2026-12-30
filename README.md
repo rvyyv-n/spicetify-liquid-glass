@@ -37,15 +37,16 @@
 ## Features
 
 - **Restrained Optical Liquid Glass:** Glass lives strictly on the floating navigation and control layer (floating player capsule, topbar capsules, popovers, tooltips, toasts, and context menus) while content surfaces stay calm, airy, and borderless.
-- **Dark Graphite & Light Frosted:** Switch live anytime from the top-left sun/moon button — your accent preference is saved independently per mode.
+- **Dark Graphite, Light Frosted & System Auto:** Switch live anytime from the top-left sun/moon button, or pick `Auto` in Control Center to follow Windows/macOS appearance live with zero idle CPU and zero startup flash — your accent preference is saved independently per mode.
 - **Control Center Appearance Popover:** Click the colored glass dot in the top-right capsule to customize:
-  - **8 Apple Accents** across **16 schemes** (Red, Pink, Orange, Blue, Indigo, Purple, Teal, Green)
-  - **Glass Clarity** presets (`Liquid`, `Frosted`, `Clear`)
+  - **Auto (Album Art) + 8 Apple Accents** across **16 schemes** (Dynamic cover-matched accent with 4.5:1 WCAG contrast clamping & smooth `@property` cross-fades, plus Red, Graphite, Orange, Blue, Indigo, Purple, Teal, Green)
+  - **Appearance** (`Dark`, `Light`, `Auto`) & **Glass Clarity** (`Liquid`, `Frosted`, `Clear`) sliding spring controls
   - **Artist Hero Gradient** toggle for immersive artist headers
+  - **Compact Player** toggle (tight single-capsule pill that hugs your active controls cleanly)
   - **Hover Volume** spring-physics toggle (compact volume slider that reveals and swells smoothly on hover/drag using GPU-only motion)
   - **Player Buttons** toggles (Lyrics, Queue, Connect, Fullscreen, Miniplayer) with automatic capsule rebalancing
-- **Floating Liquid Glass Player:** Concentric floating capsule with rounded artwork, smooth spring-choreographed volume motion, and pages scrolling cleanly underneath.
-- **Cross-Platform Polish:** Auto-hidden scrollbars across all panes until scrolled or grabbed, Windows & macOS top-bar chrome parity, Liquid Glass Notistack error toasts, Spotify 1.3.14 selector compatibility, and lightweight DOM observers that ignore playback timer ticks.
+- **Floating Liquid Glass Player:** Concentric floating capsule with rounded artwork, spring-choreographed seek & volume sliders, tactile click compression, and pages scrolling cleanly underneath.
+- **Update Resilience & Deep Integration:** Self-healing structural Spotify selectors with a `LiquidGlass.diagnose()` DevTools health check, root Spotify Encore design-token remapping, Spicetify Marketplace Liquid Glass restyling, Frosted-mode flat-control blur skipping, auto-hidden scrollbars, and Liquid Glass Notistack error toasts.
 - **Pairs with [SpotiVault](https://github.com/rvyyv-n/spotivault):** Works standalone with zero external dependencies, and pairs seamlessly with our companion cross-platform local music manager.
 
 ---

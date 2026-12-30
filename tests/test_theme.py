@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import configparser
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,21 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _relative_luminance(hex_color: str) -> float:
+    h = hex_color.strip().lstrip("#")
+    channels = []
+    for i in (0, 2, 4):
+        v = int(h[i : i + 2], 16) / 255.0
+        channels.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def _contrast_ratio(hex_a: str, hex_b: str) -> float:
+    la = _relative_luminance(hex_a)
+    lb = _relative_luminance(hex_b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
 class TestLiquidGlassThemeRepo(unittest.TestCase):
@@ -36,9 +52,70 @@ class TestLiquidGlassThemeRepo(unittest.TestCase):
         parser = configparser.ConfigParser()
         parser.read(ini_path, encoding="utf-8")
         sections = set(parser.sections())
-        expected_base = {"Dark", "Light"}
-        self.assertTrue(expected_base.issubset(sections), f"Missing Dark/Light in {sections}")
+        expected_base = {"Dark", "Light", "Dark-Graphite", "Light-Graphite"}
+        self.assertTrue(expected_base.issubset(sections), f"Missing core/graphite schemes in {sections}")
+        self.assertNotIn("Dark-Pink", sections)
+        self.assertNotIn("Light-Pink", sections)
+        self.assertEqual(parser.get("Dark-Graphite", "button").upper(), "98989D")
+        self.assertEqual(parser.get("Dark-Graphite", "on-accent").upper(), "111114")
+        self.assertEqual(parser.get("Light-Graphite", "button").upper(), "6E6E73")
+        self.assertEqual(parser.get("Light-Graphite", "on-accent").upper(), "FFFFFF")
+        self.assertGreaterEqual(
+            _contrast_ratio(parser.get("Dark-Graphite", "button"), parser.get("Dark-Graphite", "main-elevated")),
+            4.5,
+            "Dark-Graphite gray accent must achieve >= 4.5:1 WCAG AA contrast on Dark elevated surface",
+        )
+        self.assertGreaterEqual(
+            _contrast_ratio(parser.get("Light-Graphite", "button"), parser.get("Light-Graphite", "main")),
+            4.5,
+            "Light-Graphite gray accent must achieve >= 4.5:1 WCAG AA contrast on Light main surface",
+        )
+        self.assertEqual(parser.get("Dark-Orange", "on-accent").upper(), "111114")
+        self.assertEqual(parser.get("Light-Teal", "button").upper(), "007A99")
+        self.assertEqual(parser.get("Light-Teal", "on-accent").upper(), "FFFFFF")
+        self.assertGreaterEqual(
+            _contrast_ratio(parser.get("Light-Teal", "button"), parser.get("Light-Teal", "main")),
+            4.5,
+            "Light-Teal button must achieve >= 4.5:1 WCAG AA contrast on Light main surface",
+        )
+        self.assertGreaterEqual(
+            _contrast_ratio(parser.get("Light-Teal", "button"), parser.get("Light-Teal", "on-accent")),
+            4.5,
+            "Light-Teal button must achieve >= 4.5:1 WCAG AA contrast against its on-accent ink",
+        )
         self.assertEqual(len(sections), 16, f"Expected 16 schemes, found {len(sections)}: {sorted(sections)}")
+
+    def test_color_ini_matches_theme_js_accents_exactly(self) -> None:
+        ini_path = REPO_ROOT / "themes" / "LiquidGlass" / "color.ini"
+        js_text = (REPO_ROOT / "themes" / "LiquidGlass" / "theme.js").read_text(encoding="utf-8")
+        parser = configparser.ConfigParser()
+        parser.read(ini_path, encoding="utf-8")
+
+        m = re.search(r"const ACCENTS = \{([\s\S]*?)\};", js_text)
+        self.assertIsNotNone(m, "Could not locate ACCENTS table in theme.js")
+        js_accents: dict[str, list[str]] = {}
+        for line in m.group(1).splitlines():
+            entry = re.match(r"\s*(\w+)\s*:\s*\[([^\]]+)\]", line)
+            if entry:
+                vals = [v.strip().strip('"').strip("'").upper() for v in entry.group(2).split(",")]
+                js_accents[entry.group(1)] = vals
+
+        self.assertEqual(len(js_accents), 8, f"Expected 8 accents in theme.js, found {sorted(js_accents)}")
+        for section in parser.sections():
+            is_dark = section.startswith("Dark")
+            acc_name = section.split("-", 1)[1] if "-" in section else "Red"
+            self.assertIn(acc_name, js_accents, f"Accent {acc_name!r} missing from theme.js")
+            arr = js_accents[acc_name]
+            idx = 0 if is_dark else 2
+            js_btn = arr[idx]
+            js_act = arr[idx + 1]
+            js_on = (arr[4] if len(arr) > 4 else "FFFFFF") if is_dark else (arr[5] if len(arr) > 5 else (arr[4] if len(arr) > 4 else "FFFFFF"))
+            ini_btn = parser.get(section, "button").upper()
+            ini_act = parser.get(section, "button-active").upper()
+            ini_on = parser.get(section, "on-accent", fallback="FFFFFF").upper()
+            self.assertEqual(ini_btn, js_btn, f"{section} button mismatch: ini={ini_btn} js={js_btn}")
+            self.assertEqual(ini_act, js_act, f"{section} button-active mismatch: ini={ini_act} js={js_act}")
+            self.assertEqual(ini_on, js_on, f"{section} on-accent mismatch: ini={ini_on} js={js_on}")
 
     def test_user_css_has_balanced_braces_and_toast_fix(self) -> None:
         css = (REPO_ROOT / "themes" / "LiquidGlass" / "user.css").read_text(encoding="utf-8")
@@ -46,6 +123,13 @@ class TestLiquidGlassThemeRepo(unittest.TestCase):
         self.assertIn(".notistack-Snackbar .notistack-MuiContent", css)
         self.assertIn('[role="alert"]:not(.notistack-MuiContent) > div', css)
         self.assertIn('[aria-label="SpotiVault"]', css)
+        # Pass 1, 2, 3 CSS structural contracts
+        self.assertIn("@property --am-accent", css)
+        self.assertIn(".am-seg-pill", css)
+        self.assertIn(".am-npb-grid", css)
+        self.assertIn(".encore-dark-theme .encore-bright-accent-set", css)
+        self.assertIn(".marketplace-tabBar-header", css)
+        self.assertIn(".marketplace-card--installed", css)
 
     def test_gitattributes_enforces_shell_lf(self) -> None:
         ga = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
