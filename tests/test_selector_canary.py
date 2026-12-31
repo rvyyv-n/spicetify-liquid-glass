@@ -172,20 +172,22 @@ class TestSpotifySelectorCanary(unittest.TestCase):
                         'const b = "dialogTitle";\n'
                         'const c = "encore-dark-theme-v2";\n'
                         'const d = { role: "dialog" };\n'
+                        'const e = { "role": "alert" };\n'
                     ),
                 },
             )
             checks = [
                 chk
                 for chk in canary.SELECTOR_CHECKS
-                if chk.id in {"testid.now-playing-bar", "aria.role-dialog", "encore.dark-theme"}
+                if chk.id in {"testid.now-playing-bar", "aria.role-dialog", "aria.role-alert", "encore.dark-theme"}
             ]
             report = canary.scan_xpui_bundle(xpui_dir, "dir", checks=checks)
             by_id = {row["id"]: row["status"] for row in report["results"]}
             self.assertEqual(by_id["testid.now-playing-bar"], "missing_required")
             self.assertEqual(by_id["encore.dark-theme"], "missing_required")
-            # Must skip past "dialogTitle" and still find the later real role: "dialog"
+            # Must skip past "dialogTitle" and match both unquoted and quoted role keys
             self.assertEqual(by_id["aria.role-dialog"], "pass")
+            self.assertEqual(by_id["aria.role-alert"], "pass")
 
     def test_category_filter_and_cli_error_codes(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -215,6 +217,14 @@ class TestSpotifySelectorCanary(unittest.TestCase):
                 rc_missing = canary.main(["--xpui-dir", str(Path(td) / "does-not-exist")])
             self.assertEqual(rc_missing, 2)
 
+            corrupt_spa = Path(td) / "xpui.spa"
+            corrupt_spa.write_bytes(b"not-a-valid-zip-archive")
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                rc_corrupt = canary.main(["--xpui-dir", str(corrupt_spa)])
+            self.assertEqual(rc_corrupt, 2)
+            self.assertIn("Failed to read xpui bundle", stderr.getvalue())
+
     def test_cross_platform_candidate_discovery_and_spicetify_config(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
@@ -222,7 +232,10 @@ class TestSpotifySelectorCanary(unittest.TestCase):
             spicetify_cfg = appdata / "spicetify" / "config-xpui.ini"
             spicetify_cfg.parent.mkdir(parents=True, exist_ok=True)
             custom_spotify = home / "CustomSpotify"
-            spicetify_cfg.write_text(f"[Setting]\nspotify_path = {custom_spotify}\n", encoding="utf-8")
+            spicetify_cfg.write_text(
+                f"[Setting]\nspotify_path = {custom_spotify}\nextra = 100%valid\n",
+                encoding="utf-8",
+            )
 
             win_cands = canary.get_default_xpui_candidates(
                 platform="win32",

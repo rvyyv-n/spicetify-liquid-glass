@@ -97,7 +97,7 @@ def _testid(name: str, used_in: str, severity: str = "required", fallback: str =
 
 def _aria_role(role: str, used_in: str, severity: str = "required", fallback: str = "") -> SelectorCheck:
     needle = role.encode("utf-8")
-    pat = re.compile(rb"\brole\s*[:=]\s*[\"']" + re.escape(needle) + rb"[\"']")
+    pat = re.compile(rb"\brole[\"']?\s*[:=]\s*[\"']" + re.escape(needle) + rb"[\"']")
     return SelectorCheck(
         id=f"aria.role-{role}",
         category="aria",
@@ -391,7 +391,7 @@ VALID_CATEGORIES = tuple(dict.fromkeys(c.category for c in SELECTOR_CHECKS))
 def _read_spicetify_spotify_path(config_path: Path) -> Path | None:
     if not config_path.is_file():
         return None
-    parser = configparser.ConfigParser()
+    parser = configparser.ConfigParser(interpolation=None)
     try:
         parser.read(config_path, encoding="utf-8")
     except (OSError, configparser.Error):
@@ -441,6 +441,7 @@ def get_default_xpui_candidates(
         cfg_spotify = _read_spicetify_spotify_path(spicetify_cfg)
         if cfg_spotify:
             add_apps_dir(cfg_spotify / "Apps")
+            add_apps_dir(cfg_spotify / "Contents" / "Resources" / "Apps")
 
         add_apps_dir(Path("/Applications/Spotify.app/Contents/Resources/Apps"))
         add_apps_dir(user_home / "Applications/Spotify.app/Contents/Resources/Apps")
@@ -673,7 +674,7 @@ def format_report_text(report: dict[str, object], *, missing_only: bool = False)
     assert isinstance(results, list)
 
     lines = [
-        f"Liquid Glass Spotify Selector Canary",
+        "Liquid Glass Spotify Selector Canary",
         f"Source : {report['source']} ({report['source_kind']})",
         f"Scanned: {report['files_scanned']} files ({report['bytes_scanned'] / (1024 * 1024):.1f} MB) in {report['elapsed_ms']:.1f} ms",
         f"Summary: {counts['pass']}/{counts['total']} passed | "
@@ -780,7 +781,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
-    report = scan_xpui_bundle(source, source_kind, checks=checks)
+    try:
+        report = scan_xpui_bundle(source, source_kind, checks=checks)
+    except (zipfile.BadZipFile, OSError) as exc:
+        print(f"Error: Failed to read xpui bundle {source}: {exc}", file=sys.stderr)
+        return 2
     if report["files_scanned"] == 0:
         print(f"Error: No scannable .js/.css/.html bundle files found in {source}", file=sys.stderr)
         return 2
