@@ -39,6 +39,7 @@ class TestLiquidGlassThemeRepo(unittest.TestCase):
         self.assertEqual(item["name"], "Liquid Glass")
         for key in ("preview", "readme", "usercss", "schemes"):
             self.assertTrue((REPO_ROOT / item[key]).is_file(), f"Missing {key}: {item[key]}")
+        self.assertTrue((REPO_ROOT / "images" / "brand" / "logo.svg").is_file(), "Missing images/brand/logo.svg")
         self.assertTrue(
             any("rvyyv-n/spicetify-liquid-glass@main/themes/LiquidGlass/theme.js" in url for url in item.get("include", [])),
             "manifest.json include must point to rvyyv-n/spicetify-liquid-glass theme.js",

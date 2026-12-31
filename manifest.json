@@ -1,7 +1,7 @@
 [
   {
     "name": "Liquid Glass",
-    "description": "macOS Tahoe / Apple Music-inspired Liquid Glass theme for Spotify: Dark Graphite & Light Frosted modes, 16 schemes (8 Apple accents), floating glass player capsule with spring Hover Volume, auto-hidden scrollbars, and Control Center appearance popover.",
+    "description": "macOS Tahoe / Apple Music-inspired Liquid Glass theme for Spotify: Dark Graphite, Light Frosted & System Auto, Dynamic Album-Art Accent + 8 Apple accents across 16 schemes, Liquid/Frosted/Clear clarity presets, Compact Player, spring seek & Hover Volume, self-healing selectors, and Marketplace restyling.",
     "preview": "images/preview.png",
     "readme": "README.md",
     "usercss": "themes/LiquidGlass/user.css",
