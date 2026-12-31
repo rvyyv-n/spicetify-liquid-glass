@@ -208,6 +208,60 @@ class TestLiquidGlassThemeRepo(unittest.TestCase):
         self.assertNotIn("local-vault", revert_ps1)
         self.assertNotIn("AppleMusicLiquidGlassPro", revert_ps1)
 
+    def test_all_16_schemes_have_complete_valid_hex_keys(self) -> None:
+        ini_path = REPO_ROOT / "themes" / "LiquidGlass" / "color.ini"
+        parser = configparser.ConfigParser()
+        parser.read(ini_path, encoding="utf-8")
+        required_keys = {
+            "text",
+            "subtext",
+            "main",
+            "main-elevated",
+            "highlight",
+            "highlight-elevated",
+            "sidebar",
+            "player",
+            "card",
+            "shadow",
+            "selected-row",
+            "button",
+            "button-active",
+            "button-disabled",
+            "tab-active",
+            "notification",
+            "notification-error",
+            "misc",
+        }
+        hex_re = re.compile(r"^[0-9A-Fa-f]{6}$")
+        for section in parser.sections():
+            keys = set(parser.options(section))
+            missing = required_keys - keys
+            self.assertEqual(missing, set(), f"Scheme {section} missing keys: {sorted(missing)}")
+            for key in keys:
+                val = parser.get(section, key)
+                self.assertRegex(val, hex_re, f"Invalid hex color for {section}.{key}: {val!r}")
+
+    def test_unix_installers_have_lf_line_endings(self) -> None:
+        for script_name in ("install.sh", "revert.sh"):
+            raw = (REPO_ROOT / script_name).read_bytes()
+            self.assertNotIn(b"\r\n", raw, f"{script_name} must use LF line endings for macOS/Linux")
+
+    def test_ci_workflow_covers_all_platforms_and_checks(self) -> None:
+        ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+        self.assertTrue(ci_path.is_file(), "Missing .github/workflows/ci.yml")
+        ci_text = ci_path.read_text(encoding="utf-8")
+        for token in (
+            "push:",
+            "pull_request:",
+            "ubuntu-latest",
+            "macos-latest",
+            "windows-latest",
+            "node --check themes/LiquidGlass/theme.js",
+            "node tests/test_theme_perf.mjs",
+            "python -m unittest discover -s tests",
+        ):
+            self.assertIn(token, ci_text, f"ci.yml missing expected entry: {token}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
