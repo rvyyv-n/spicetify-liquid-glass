@@ -13,10 +13,29 @@
    1. Material & Optical Tokens (Restrained Dark Liquid Glass + Crisp Light)
    ========================================================================== */
 
+@property --am-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fa2d48;
+}
+
+@property --am-accent-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff4f68;
+}
+
+@property --am-on-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
 :root {
   --am-accent: var(--spice-button);
   --am-accent-hover: var(--spice-button-active);
   --am-on-accent: var(--spice-on-accent, #ffffff);
+  transition: --am-accent 0.55s var(--am-ease), --am-accent-hover 0.55s var(--am-ease), --am-on-accent 0.35s var(--am-ease);
 
   /* Quiet content surfaces (NO heavy borders on content!) */
   --am-raised: rgba(255, 255, 255, 0.06);
@@ -24,35 +43,37 @@
   --am-active-tint: rgba(var(--spice-rgb-button), 0.18);
   --am-separator: rgba(255, 255, 255, 0.085);
 
-  /* Navigation & Control Layer Liquid Glass (Dark — macOS Apple Music graphite) */
-  --am-glass-capsule: rgba(44, 45, 50, 0.56);
-  --am-glass-ctl: rgba(54, 55, 62, 0.52);
-  --am-glass-ctl-hover: rgba(74, 75, 84, 0.72);
-  --am-glass-sheet: rgba(40, 41, 46, 0.72);
+  /* Navigation & Control Layer Liquid Glass (Dark — luminous optical glass) */
+  --am-glass-capsule: rgba(40, 41, 46, 0.42);
+  --am-glass-ctl: rgba(50, 51, 58, 0.46);
+  --am-glass-ctl-hover: rgba(74, 75, 84, 0.68);
+  --am-glass-sheet: rgba(38, 39, 44, 0.56);
   --am-glass-sidebar: rgba(37, 38, 41, 0.88);
   --am-glass-stage: rgba(var(--spice-rgb-main), 0.92);
 
-  /* Subtle hairline glass edges (single crisp Fresnel edge, zero double-bevel) */
-  --am-glass-edge: rgba(255, 255, 255, 0.13);
-  --am-glass-edge-strong: rgba(255, 255, 255, 0.20);
+  /* Crisp optical Fresnel glass edges */
+  --am-glass-edge: rgba(255, 255, 255, 0.16);
+  --am-glass-edge-strong: rgba(255, 255, 255, 0.24);
 
-  /* Crisp optical glass blur — NO displacement noise distortion */
-  --am-blur: blur(28px) saturate(210%) brightness(1.06);
-  --am-blur-lens: blur(30px) saturate(225%) brightness(1.08);
-  --am-blur-sheet: blur(34px) saturate(200%) brightness(1.04);
+  /* Luminous optical glass blur — soft enough to glow with underlying artwork, never muddy matte */
+  --am-blur: blur(18px) saturate(215%) brightness(1.07);
+  --am-blur-lens: blur(18px) saturate(225%) brightness(1.08);
+  --am-blur-sheet: blur(20px) saturate(215%) brightness(1.06);
   --am-blur-sidebar: blur(32px) saturate(175%);
 
-  /* Clean single-layer top specular highlight (no dark bottom groove!) */
+  /* Clean single-layer top specular highlight with subtle bottom optical depth */
   --am-rim:
-    inset 0 0.75px 0 rgba(255, 255, 255, 0.24),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.20),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --am-capsule-tint-opacity: 0.22;
 
   --am-rim-soft:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
 
   /* Clean top specular highlight (static so glass surfaces never repaint on pointermove) */
   --am-sheen:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 44%, transparent 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 44%, transparent 100%);
 
   --am-shadow-capsule: 0 18px 48px rgba(0, 0, 0, 0.50), 0 2px 10px rgba(0, 0, 0, 0.28);
   --am-shadow-ctl: 0 6px 20px rgba(0, 0, 0, 0.26), 0 1px 3px rgba(0, 0, 0, 0.18);
@@ -87,22 +108,24 @@ html[data-am-mode="light"] {
   --am-active-tint: rgba(var(--spice-rgb-button), 0.13);
   --am-separator: rgba(0, 0, 0, 0.075);
 
-  --am-glass-capsule: rgba(255, 255, 255, 0.56);
-  --am-glass-ctl: rgba(255, 255, 255, 0.58);
-  --am-glass-ctl-hover: rgba(255, 255, 255, 0.86);
-  --am-glass-sheet: rgba(252, 252, 255, 0.72);
+  --am-glass-capsule: rgba(255, 255, 255, 0.48);
+  --am-glass-ctl: rgba(255, 255, 255, 0.52);
+  --am-glass-ctl-hover: rgba(255, 255, 255, 0.84);
+  --am-glass-sheet: rgba(252, 252, 255, 0.60);
   --am-glass-sidebar: rgba(246, 246, 250, 0.72);
   --am-glass-stage: rgba(249, 249, 252, 0.68);
-  --am-glass-edge: rgba(0, 0, 0, 0.08);
-  --am-glass-edge-strong: rgba(0, 0, 0, 0.13);
+  --am-glass-edge: rgba(0, 0, 0, 0.09);
+  --am-glass-edge-strong: rgba(0, 0, 0, 0.14);
 
-  --am-blur: blur(28px) saturate(205%) brightness(1.04);
-  --am-blur-lens: blur(30px) saturate(215%) brightness(1.04);
-  --am-blur-sheet: blur(34px) saturate(195%) brightness(1.04);
+  --am-blur: blur(18px) saturate(210%) brightness(1.05);
+  --am-blur-lens: blur(18px) saturate(220%) brightness(1.05);
+  --am-blur-sheet: blur(20px) saturate(205%) brightness(1.05);
 
   --am-rim:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.55);
+  --am-capsule-tint-opacity: 0.13;
 
   --am-rim-soft:
     inset 0 1px 0 rgba(255, 255, 255, 0.80);
@@ -118,26 +141,50 @@ html[data-am-mode="light"] {
 
 /* Glass Clarity Presets (applies across capsules, controls, sheets/popovers, and sidebars) */
 html[data-am-clarity="frosted"] {
-  --am-blur: blur(52px) saturate(125%) brightness(1.00);
-  --am-blur-lens: blur(56px) saturate(125%) brightness(1.00);
-  --am-blur-sheet: blur(56px) saturate(125%) brightness(1.00);
-  --am-blur-sidebar: blur(48px) saturate(125%);
+  --am-blur: blur(22px) saturate(120%) brightness(1.00);
+  --am-blur-lens: blur(24px) saturate(120%) brightness(1.00);
+  --am-blur-sheet: blur(26px) saturate(120%) brightness(1.00);
+  --am-blur-sidebar: none;
   --am-glass-capsule: rgba(38, 39, 44, 0.88);
-  --am-glass-ctl: rgba(48, 49, 55, 0.86);
+  --am-glass-ctl: rgba(48, 49, 55, 0.88);
   --am-glass-sheet: rgba(36, 37, 42, 0.92);
   --am-glass-sidebar: rgba(35, 36, 39, 0.94);
-  --am-glass-edge: rgba(255, 255, 255, 0.09);
-  --am-glass-edge-strong: rgba(255, 255, 255, 0.12);
-  --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
+  --am-glass-edge: rgba(255, 255, 255, 0.10);
+  --am-glass-edge-strong: rgba(255, 255, 255, 0.14);
+  --am-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, transparent 100%);
+  --am-capsule-tint-opacity: 0.15;
 }
 html[data-am-mode="light"][data-am-clarity="frosted"] {
   --am-glass-capsule: rgba(250, 250, 254, 0.90);
-  --am-glass-ctl: rgba(250, 250, 254, 0.90);
+  --am-glass-ctl: rgba(250, 250, 254, 0.92);
   --am-glass-sheet: rgba(248, 248, 252, 0.93);
-  --am-glass-sidebar: rgba(244, 244, 248, 0.90);
+  --am-glass-sidebar: rgba(244, 244, 248, 0.92);
   --am-glass-edge: rgba(0, 0, 0, 0.07);
   --am-glass-edge-strong: rgba(0, 0, 0, 0.10);
-  --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 100%);
+  --am-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.50);
+  --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 100%);
+  --am-capsule-tint-opacity: 0.09;
+}
+
+/* Skip heavy backdrop-filter on flat matte controls when Liquid Glass clarity is off (Frosted) */
+html[data-am-clarity="frosted"] [data-encore-id="chip"] > span,
+html[data-am-clarity="frosted"] .Dropdown-root .Dropdown-control,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar > div > div > button:not([data-testid]):not([aria-label="Menu" i]):not([aria-label="More" i]):not([aria-label="Main menu" i]):not([aria-haspopup="menu"]),
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar .main-globalNav-navLink,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar .custom-navlink,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar .main-globalNav-historyButtons,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar .am-history,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar .am-actions,
+html[data-am-clarity="frosted"]:not(.am-artist-immersive):not(.am-lyrics) #global-nav-bar form[role="search"] input {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 html[data-am-clarity="clear"] {
@@ -165,6 +212,113 @@ html[data-am-mode="light"][data-am-clarity="clear"] {
   --am-rim:
     inset 0 1px 0 rgba(255, 255, 255, 0.98),
     inset 0 0 0 0.75px rgba(255, 255, 255, 0.70);
+}
+
+/* Clarity is explicitly user-controlled via Control Center (Liquid / Frosted / Clear),
+   so Windows' desktop EnableTransparency=0 (prefers-reduced-transparency: reduce) never
+   silently flattens Liquid or Clear glass inside Spotify. */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none !important;
+  }
+  #am-accent-picker,
+  #am-accent-picker.am-closing,
+  [role="menu"],
+  .main-contextMenu-menu,
+  #context-menu > form,
+  #sort-and-view-picker {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   1b. Root Spotify Encore Design-Token Remapping
+       Maps Spotify's internal Encore color variables at root so newly
+       introduced dialogs, banners, buttons, and surfaces inherit Liquid Glass
+       automatically without leaking hardcoded Spotify green (#3be477/#1abc54).
+       Placed before Sections 2-12 so specialized rules always win cleanly.
+   ========================================================================== */
+
+:root,
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+  --background-base: var(--spice-main);
+  --background-highlight: var(--spice-main-elevated);
+  --background-press: var(--spice-sidebar);
+  --background-elevated-base: var(--spice-main-elevated);
+  --background-elevated-highlight: var(--spice-highlight-elevated);
+  --background-elevated-press: var(--spice-highlight);
+  --background-tinted-base: rgba(var(--spice-rgb-text), 0.10);
+  --background-tinted-highlight: rgba(var(--spice-rgb-text), 0.14);
+  --background-tinted-press: rgba(var(--spice-rgb-text), 0.21);
+  --text-base: var(--spice-text);
+  --text-subdued: var(--spice-subtext);
+  --text-bright-accent: var(--am-accent);
+  --text-positive: var(--am-accent);
+  --text-negative: var(--spice-notification-error);
+  --text-warning: #ff9f0a;
+  --text-announcement: #0a84ff;
+  --essential-base: var(--spice-text);
+  --essential-subdued: var(--spice-subtext);
+  --essential-bright-accent: var(--am-accent);
+  --essential-positive: var(--am-accent);
+  --essential-negative: var(--spice-notification-error);
+  --essential-warning: #ff9f0a;
+  --essential-announcement: #0a84ff;
+  --decorative-base: var(--spice-text);
+  --decorative-subdued: var(--am-separator);
+}
+
+html[data-am-mode="light"],
+html[data-am-mode="light"].encore-dark-theme,
+html[data-am-mode="light"] .encore-base-set {
+  --text-warning: #c96a00;
+  --essential-warning: #c96a00;
+  --text-announcement: #007aff;
+  --essential-announcement: #007aff;
+}
+
+.encore-light-theme,
+.encore-light-theme .encore-base-set {
+  --text-bright-accent: var(--am-accent);
+  --text-positive: var(--am-accent);
+  --essential-bright-accent: var(--am-accent);
+  --essential-positive: var(--am-accent);
+}
+
+.encore-dark-theme .encore-bright-accent-set,
+.encore-light-theme .encore-bright-accent-set,
+.encore-dark-theme .encore-positive-set,
+.encore-light-theme .encore-positive-set {
+  --background-base: var(--am-accent);
+  --background-highlight: var(--am-accent-hover);
+  --background-press: color-mix(in srgb, var(--am-accent) 82%, var(--spice-shadow));
+  --background-elevated-base: var(--am-accent);
+  --background-elevated-highlight: var(--am-accent-hover);
+  --background-elevated-press: color-mix(in srgb, var(--am-accent) 82%, var(--spice-shadow));
+  --background-tinted-base: var(--am-accent);
+  --background-tinted-highlight: var(--am-accent-hover);
+  --background-tinted-press: color-mix(in srgb, var(--am-accent) 82%, var(--spice-shadow));
+  --text-base: var(--am-on-accent);
+  --text-subdued: var(--am-on-accent);
+  --text-bright-accent: var(--am-on-accent);
+  --text-positive: var(--am-on-accent);
+  --essential-base: var(--am-on-accent);
+  --essential-subdued: var(--am-on-accent);
+  --essential-bright-accent: var(--am-on-accent);
+  --essential-positive: var(--am-on-accent);
+  --decorative-base: var(--am-on-accent);
+  --decorative-subdued: var(--am-accent-hover);
+}
+
+.encore-dark-theme .encore-inverted-light-set,
+.encore-light-theme .encore-inverted-light-set,
+.encore-dark-theme .encore-inverted-dark-set,
+.encore-light-theme .encore-inverted-dark-set {
+  --text-bright-accent: var(--am-accent);
+  --essential-bright-accent: var(--am-accent);
+  --decorative-subdued: var(--am-separator);
 }
 
 /* ==========================================================================
@@ -229,8 +383,19 @@ html:not([data-am-os="windows"]) #global-nav-bar {
   pointer-events: none;
 }
 
+/* Keep global-nav above main-view/sidebars (z-index 4) without overriding Spotify's
+   Cinema/Fullscreen stacking scale (5..7). Hide it completely in Fullscreen mode so it
+   never bleeds over or blocks fullscreen controls. */
 [id="global-nav-bar"] {
-  z-index: 8;
+  z-index: 5;
+}
+
+:fullscreen [id="global-nav-bar"],
+.spotify__container--is-desktop.fullscreen [id="global-nav-bar"],
+html:has(.Root__cinema-view.Root__cinema-view--controls-hidden) [id="global-nav-bar"] {
+  z-index: 1 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
 }
 
 /* Start main view cleanly beneath global-nav (Spotify 1.3.13's root grid has 4 rows:
@@ -246,13 +411,20 @@ html:not([data-am-os="windows"]) #global-nav-bar {
   border-top: 0;
 }
 
-#main-view .main-topBar-container {
+#main-view .main-topBar-container,
+#main-view .am-topbar {
   top: 0;
   z-index: 4 !important;
 }
 
-.am-lyrics #main-view .main-topBar-container {
+.am-lyrics #main-view .main-topBar-container,
+.am-lyrics #main-view .am-topbar {
   top: var(--am-nav-height);
+}
+
+.am-lyrics #main-view .main-topBar-container::before,
+.am-lyrics #main-view .am-topbar::before {
+  display: none !important;
 }
 
 #main-view::after {
@@ -260,11 +432,13 @@ html:not([data-am-os="windows"]) #global-nav-bar {
   content: none !important;
 }
 
-.main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
+.main-view-container__scroll-node > [data-overlayscrollbars-viewport],
+.am-main-scroller {
   padding-top: 0 !important;
 }
 
-.am-lyrics .main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
+.am-lyrics .main-view-container__scroll-node > [data-overlayscrollbars-viewport],
+.am-lyrics .am-main-scroller {
   padding-top: var(--am-nav-height) !important;
 }
 
@@ -283,6 +457,18 @@ html:not([data-am-os="windows"]) #global-nav-bar {
   background-color: var(--am-glass-ctl-hover) !important;
   color: var(--spice-text);
   transform: scale(1.04);
+}
+
+#global-nav-bar > div > div > button:not([data-testid]):not([aria-label="Menu" i]):not([aria-label="More" i]):not([aria-label="Main menu" i]):not([aria-haspopup="menu"]):active,
+#global-nav-bar .main-globalNav-navLink:active,
+#global-nav-bar .custom-navlink:active,
+#global-nav-bar .am-history button:active,
+#global-nav-bar .am-actions button:active,
+#global-nav-bar #am-scheme-switch:active,
+#global-nav-bar #am-accent-switch:active,
+#global-nav-bar #lv-search-browse-btn:active {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
 }
 
 #global-nav-bar > div > div > button:not([data-testid]):not([aria-label="Menu" i]):not([aria-label="More" i]):not([aria-label="Main menu" i]):not([aria-haspopup="menu"]),
@@ -308,6 +494,13 @@ html:not([data-am-os="windows"]) #global-nav-bar {
 #global-nav-bar #lv-search-browse-btn,
 #global-nav-bar form[role="search"] {
   -webkit-app-region: no-drag;
+}
+
+#global-nav-bar .am-history button,
+#global-nav-bar .am-actions button,
+#global-nav-bar #am-scheme-switch,
+#global-nav-bar #am-accent-switch {
+  transition: color 0.16s ease, transform 0.22s var(--am-spring-open);
 }
 
 #global-nav-bar .am-avatar-box {
@@ -421,7 +614,7 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   position: fixed;
   z-index: 9999;
   -webkit-app-region: no-drag;
-  width: 264px;
+  width: 276px;
   padding: 14px 16px 16px;
   border-radius: 20px;
   border: 1px solid var(--am-glass-edge-strong);
@@ -433,12 +626,18 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   color: var(--spice-text);
   transition: background-color 0.24s var(--am-ease), border-color 0.24s var(--am-ease), box-shadow 0.24s var(--am-ease);
   transform-origin: 50% 0;
-  animation: am-pop 0.2s var(--am-ease);
+  animation: am-pop-in 0.34s var(--am-spring-open);
+  will-change: transform, opacity;
   display: flex;
   flex-direction: column;
   gap: 10px;
   max-height: calc(100vh - 88px);
   overflow-y: auto;
+}
+
+#am-accent-picker.am-closing {
+  pointer-events: none;
+  animation: am-pop-out 0.16s var(--am-spring-close) forwards;
 }
 
 .am-picker-header {
@@ -456,8 +655,8 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
 
 .am-swatch-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
   justify-items: center;
 }
 
@@ -473,15 +672,30 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.16);
   outline: 2px solid transparent;
   outline-offset: 2px;
-  transition: transform 0.16s var(--am-ease), outline-color 0.16s;
+  transition: transform 0.24s var(--am-spring-open), outline-color 0.18s ease;
+}
+
+#am-accent-picker .am-swatch-btn.am-swatch-auto {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0) 56%),
+    conic-gradient(from 210deg, #fa2d48, #ff9f0a, #30d158, #40c8e0, #0a84ff, #bf5af2, #fa2d48);
 }
 
 #am-accent-picker .am-swatch-btn:hover {
   transform: scale(1.14);
 }
 
+#am-accent-picker .am-swatch-btn:active {
+  transform: scale(0.93);
+  transition-duration: 0.1s;
+}
+
 #am-accent-picker .am-swatch-btn[aria-checked="true"] {
   outline-color: var(--am-swatch);
+}
+
+#am-accent-picker .am-swatch-btn.am-swatch-auto[aria-checked="true"] {
+  outline-color: var(--am-accent);
 }
 
 #am-accent-picker .am-swatch-btn[aria-checked="true"]::after {
@@ -489,19 +703,40 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   position: absolute;
   inset: 7px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--am-swatch-dot, #ffffff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .am-picker-segment {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
+  gap: 0;
   padding: 3px;
   border-radius: 999px;
   background: var(--am-raised);
+  isolation: isolate;
+}
+
+.am-seg-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 999px;
+  background: var(--am-glass-ctl-hover);
+  box-shadow: var(--am-rim-soft), 0 2px 6px rgba(0, 0, 0, 0.14);
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--am-seg-idx, 0) * 100%), 0, 0);
+  transition: transform 0.34s var(--am-spring-open);
+  will-change: transform;
 }
 
 .am-seg-btn {
+  position: relative;
+  z-index: 1;
   border: 0;
   border-radius: 999px;
   padding: 6px 8px;
@@ -510,17 +745,19 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   color: var(--spice-subtext);
   background: transparent;
   cursor: pointer;
-  transition: all 0.18s var(--am-ease);
+  transition: color 0.18s var(--am-ease), transform 0.14s var(--am-ease);
 }
 
 .am-seg-btn:hover {
   color: var(--spice-text);
 }
 
+.am-seg-btn:active {
+  transform: scale(0.95);
+}
+
 .am-seg-btn.active {
-  background: var(--am-glass-ctl-hover);
   color: var(--spice-text);
-  box-shadow: var(--am-rim-soft), 0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
 .am-picker-toggle {
@@ -549,7 +786,7 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   height: 20px;
   border-radius: 999px;
   background: rgba(var(--spice-rgb-text), 0.20);
-  transition: background 0.2s var(--am-ease);
+  transition: background 0.22s var(--am-ease);
 }
 
 .am-switch-pill > span {
@@ -561,7 +798,8 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
-  transition: transform 0.22s var(--am-ease);
+  transition: transform 0.34s var(--am-spring-open);
+  will-change: transform;
 }
 
 .am-picker-toggle.active .am-switch-pill {
@@ -570,6 +808,10 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
 
 .am-picker-toggle.active .am-switch-pill > span {
   transform: translateX(14px);
+}
+
+html[data-am-mode="dark"]:is([data-am-accent="graphite"], [data-am-accent-tone="graphite"]) .am-picker-toggle.active .am-switch-pill > span {
+  background: #18181b;
 }
 
 .am-picker-section-label {
@@ -619,10 +861,36 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
   transform: translateX(12px);
 }
 
-@keyframes am-pop {
+@keyframes am-pop-in {
   from {
     opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes am-pop-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
     transform: translateY(-6px) scale(0.95);
+  }
+}
+
+@keyframes am-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -669,6 +937,7 @@ html[data-am-mode="dark"][data-am-os="windows"] #global-nav-bar .main-globalNav-
 
 /* Replace Spotify's dark-mode scroll drop shadow (0 6px 10px #0009) below the sidebar header */
 #Desktop_LeftSidebar_Id div:has(> .main-yourLibraryX-header),
+#Desktop_LeftSidebar_Id div:has(> .am-sidebar-header),
 #Desktop_LeftSidebar_Id .ArpdzWdgRW_8lwpikPGW,
 #Desktop_LeftSidebar_Id .Yqfut8Aw1vohHPWNRsWy {
   box-shadow: none !important;
@@ -1011,8 +1280,11 @@ section h2,
    ========================================================================== */
 
 .encore-bright-accent-set {
-  --background-highlight: var(--spice-button) !important;
-  --background-press: var(--spice-button-active) !important;
+  --background-base: var(--am-accent) !important;
+  --background-highlight: var(--am-accent-hover) !important;
+  --background-press: color-mix(in srgb, var(--am-accent) 82%, var(--spice-shadow)) !important;
+  --text-base: var(--am-on-accent) !important;
+  --essential-base: var(--am-on-accent) !important;
 }
 
 .encore-inverted-light-set {
@@ -1043,6 +1315,12 @@ div[data-testid="play-button"]:hover {
 .main-card-PlayButtonContainer button:hover {
   background-color: var(--am-accent-hover) !important;
   transform: scale(1.05);
+}
+
+[data-testid="play-button"]:active,
+.main-card-PlayButtonContainer button:active {
+  transform: scale(0.95);
+  transition-duration: 0.1s;
 }
 
 [data-encore-id="buttonSecondary"] {
@@ -1079,6 +1357,9 @@ button[aria-checked="true"] svg,
 }
 input:checked ~ .x-toggle-indicatorWrapper {
   background-color: var(--am-accent) !important;
+}
+html[data-am-mode="dark"]:is([data-am-accent="graphite"], [data-am-accent-tone="graphite"]) input:checked ~ .x-toggle-indicatorWrapper .x-toggle-indicator {
+  background-color: #18181b !important;
 }
 
 /* ==========================================================================
@@ -1144,6 +1425,24 @@ input:checked ~ .x-toggle-indicatorWrapper {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
+}
+
+/* Soft bottom scroll feather beneath the floating capsule so rows dissolve cleanly under its curve */
+html:not(.am-lyrics):not(.am-artist-immersive) #Desktop_LeftSidebar_Id + div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(var(--spice-rgb-main), 0.72) 0%,
+    rgba(var(--spice-rgb-main), 0.24) 52%,
+    transparent 100%
+  );
 }
 
 .notistack-SnackbarContainer {
@@ -1236,7 +1535,7 @@ input:checked ~ .x-toggle-indicatorWrapper {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   box-sizing: border-box;
   border-radius: inherit;
@@ -1249,22 +1548,49 @@ input:checked ~ .x-toggle-indicatorWrapper {
   transition: background-color 0.24s var(--am-ease), border-color 0.24s var(--am-ease);
 }
 
+/* Subtle cover-art inner ambient wash on the left third of the glass pill */
+html.am-has-cover [data-testid="now-playing-bar"] > div:not(.encore-bright-accent-set):not(div + div)::after {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--am-cover) left center / 240px 240px no-repeat;
+  filter: blur(26px) saturate(1.85);
+  opacity: var(--am-capsule-tint-opacity, 0.22);
+  -webkit-mask-image: radial-gradient(240px 92px at 72px 50%, #000 0%, rgba(0, 0, 0, 0.42) 48%, transparent 78%);
+  mask-image: radial-gradient(240px 92px at 72px 50%, #000 0%, rgba(0, 0, 0, 0.42) 48%, transparent 78%);
+  transition: opacity 0.24s var(--am-ease);
+}
+
+/* Compact Player mode (Control Center toggle): hugs visible controls with zero dividers */
+html.am-compact-player [data-testid="now-playing-bar"] > div:not(.encore-bright-accent-set):not(div + div) {
+  min-height: 54px !important;
+  padding: 7px 13px !important;
+}
+
+html.am-compact-player [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .am-npb-grid, .dhrE1Mg11rVzWEJ5Xy84) {
+  column-gap: 10px !important;
+}
+
 /* Strictly symmetric 3-column grid (1fr | center | 1fr): Play/Pause stays dead-center
    regardless of how many right-side buttons are toggled on/off, while --am-npb-max,
    --am-npb-center, and --am-vol-w rebalance both sides harmoniously with zero dead void.
-   Pairs permanent Spicetify semantic classes with unmapped hash fallbacks for update resilience. */
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .dhrE1Mg11rVzWEJ5Xy84) {
+   Pairs permanent Spicetify semantic classes with self-healed structural (.am-npb-*) and
+   hash fallbacks so Spotify updates never break the floating capsule layout on day 1. */
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .am-npb-grid, .dhrE1Mg11rVzWEJ5Xy84) {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) minmax(200px, var(--am-npb-center, 276px)) minmax(0, 1fr) !important;
   column-gap: 12px !important;
   align-items: center !important;
 }
 
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .dhrE1Mg11rVzWEJ5Xy84) > :not(.main-nowPlayingBar-left):not(.main-nowPlayingBar-center):not(.main-nowPlayingBar-right):not(.GT3btISbKLXrhHILRLON):not(.Fv_NJY1uLWlqyJ8IKpAP):not(._rXd41iaM5t1x5IDLxCJ) {
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .am-npb-grid, .dhrE1Mg11rVzWEJ5Xy84) > :not(.main-nowPlayingBar-left):not(.main-nowPlayingBar-center):not(.main-nowPlayingBar-right):not(.am-npb-left):not(.am-npb-center):not(.am-npb-right):not(.GT3btISbKLXrhHILRLON):not(.Fv_NJY1uLWlqyJ8IKpAP):not(._rXd41iaM5t1x5IDLxCJ) {
   position: absolute;
 }
 
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-left, .GT3btISbKLXrhHILRLON) {
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-left, .am-npb-left, .GT3btISbKLXrhHILRLON) {
   grid-column: 1 !important;
   grid-row: 1 !important;
   width: 100% !important;
@@ -1272,7 +1598,7 @@ input:checked ~ .x-toggle-indicatorWrapper {
   padding-inline-start: 0 !important;
 }
 
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-center, .Fv_NJY1uLWlqyJ8IKpAP) {
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-center, .am-npb-center, .Fv_NJY1uLWlqyJ8IKpAP) {
   grid-column: 2 !important;
   grid-row: 1 !important;
   width: 100% !important;
@@ -1282,7 +1608,7 @@ input:checked ~ .x-toggle-indicatorWrapper {
   box-sizing: border-box;
 }
 
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-right, ._rXd41iaM5t1x5IDLxCJ) {
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-right, .am-npb-right, ._rXd41iaM5t1x5IDLxCJ) {
   grid-column: 3 !important;
   grid-row: 1 !important;
   width: 100% !important;
@@ -1290,13 +1616,14 @@ input:checked ~ .x-toggle-indicatorWrapper {
   justify-content: flex-end !important;
 }
 
-[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .Wd77zsAyau4UGFnxn60b) {
+[data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .am-npb-extra, .Wd77zsAyau4UGFnxn60b) {
   gap: var(--am-npb-rgap, 0px) !important;
   min-width: 0 !important;
 }
 
-/* Compact cover art (40x40, concentric inside 60px pill) & snug track text/save spacing */
-[data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArtContainer,
+/* Compact cover art (40x40, concentric inside 60px pill) & snug track text/save spacing.
+   In Spotify 1.3.14, <button data-testid="cover-art-button" class="main-nowPlayingWidget-coverArtContainer">
+   sits INSIDE <div data-testid="cover-art-container">, so only the outer slot gets margin/shadow. */
 [data-testid="now-playing-bar"] .KV63eJ1zGaIa5XagjJrQ,
 [data-testid="now-playing-bar"] [data-testid="cover-art-container"] {
   width: 40px !important;
@@ -1309,20 +1636,33 @@ input:checked ~ .x-toggle-indicatorWrapper {
   align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.20);
 }
 
-/* Clamp Spotify's inner .cover-art / .uwwiIwtX2dHff_COFAk5 wrapper (inline style="width:56px;height:56px")
-   to 40x40 as well so cover art scales cleanly instead of cropping to its top-left 40x40 corner */
+html.am-compact-player [data-testid="now-playing-bar"] .KV63eJ1zGaIa5XagjJrQ,
+html.am-compact-player [data-testid="now-playing-bar"] [data-testid="cover-art-container"] {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin-inline-end: 9px !important;
+  border-radius: 10px !important;
+}
+
+/* Clamp Spotify's inner cover-art wrappers (inline style="width:56px;height:56px")
+   with zero margin/shadow so the image fills the outer rounded slot edge-to-edge */
+[data-testid="now-playing-bar"] [data-testid="cover-art-container"] > div,
 [data-testid="now-playing-bar"] .SUdUG_bozBM2CMHlJS5s,
 [data-testid="now-playing-bar"] .DgXq9u_UeQGVJSUpd_SZ,
 [data-testid="now-playing-bar"] [data-testid="CoverSlotCollapsed__container"],
+[data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArtContainer,
 [data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArtButton,
 [data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArt,
 [data-testid="now-playing-bar"] [data-testid="cover-art-button"],
 [data-testid="now-playing-bar"] [data-testid="cover-art-button"] > div,
 [data-testid="now-playing-bar"] [data-testid="cover-art-button"] > div > div,
 [data-testid="now-playing-bar"] .uwwiIwtX2dHff_COFAk5,
-[data-testid="now-playing-bar"] .main-coverSlotCollapsed-container,
+[data-testid="now-playing-bar"] .main-coverSlotCollapsed-container:not([data-testid="cover-art-container"]),
 [data-testid="now-playing-bar"] .cover-art {
   width: 40px !important;
   height: 40px !important;
@@ -1336,6 +1676,29 @@ input:checked ~ .x-toggle-indicatorWrapper {
   box-shadow: none !important;
 }
 
+html.am-compact-player [data-testid="now-playing-bar"] :is(
+  [data-testid="cover-art-container"] > div,
+  .SUdUG_bozBM2CMHlJS5s,
+  .DgXq9u_UeQGVJSUpd_SZ,
+  [data-testid="CoverSlotCollapsed__container"],
+  .main-nowPlayingWidget-coverArtContainer,
+  .main-nowPlayingWidget-coverArtButton,
+  .main-nowPlayingWidget-coverArt,
+  [data-testid="cover-art-button"],
+  [data-testid="cover-art-button"] > div,
+  [data-testid="cover-art-button"] > div > div,
+  .uwwiIwtX2dHff_COFAk5,
+  .main-coverSlotCollapsed-container:not([data-testid="cover-art-container"]),
+  .cover-art
+) {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+}
+
 [data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArtContainer img,
 [data-testid="now-playing-bar"] [data-testid="cover-art-container"] img,
 [data-testid="now-playing-bar"] .KV63eJ1zGaIa5XagjJrQ img,
@@ -1345,11 +1708,21 @@ input:checked ~ .x-toggle-indicatorWrapper {
   height: 100% !important;
   object-fit: cover !important;
   object-position: center !important;
-  border-radius: 11px !important;
+  border-radius: inherit !important;
   display: block;
+  transition: transform 0.2s var(--am-ease);
+}
+
+[data-testid="now-playing-bar"] :is(.main-nowPlayingWidget-coverArtContainer, .KV63eJ1zGaIa5XagjJrQ, [data-testid="cover-art-container"]):hover img {
+  transform: scale(1.045);
+}
+
+[data-testid="now-playing-bar"] [data-testid="now-playing-widget-v2"] {
+  gap: 0 !important;
 }
 
 [data-testid="now-playing-bar"] .main-trackInfo-container,
+[data-testid="now-playing-bar"] .main-nowPlayingWidget-trackInfo,
 [data-testid="now-playing-bar"] .Lbox8s5ddUwuftPuCGyx,
 [data-testid="now-playing-bar"] .lj3TAfw9jg229KsSHRhD {
   margin: 0 4px 0 0 !important;
@@ -1366,18 +1739,27 @@ input:checked ~ .x-toggle-indicatorWrapper {
 }
 
 [data-testid="now-playing-bar"] .main-nowPlayingWidget-actionButtonWrapper,
-[data-testid="now-playing-bar"] .mwEYM4RdKZPixpS8uzJf {
+[data-testid="now-playing-bar"] .mwEYM4RdKZPixpS8uzJf,
+[data-testid="now-playing-bar"] .KMxCDV77Kb3sbuKtkwpw {
   gap: 6px !important;
   margin: 0 0 0 4px !important;
   flex-shrink: 0;
 }
 
-/* Transport row: tighter gap to progress bar so Play sits cleanly inside the pill with breathing room */
+/* Transport row: subtly closer to the seek bar so Play/Pause sits vertically balanced inside the pill */
 [data-testid="now-playing-bar"] .player-controls__buttons,
 [data-testid="now-playing-bar"] .vuoiRt9fgNnPtLEiyZog {
   gap: 12px !important;
-  margin-bottom: 4px !important;
+  margin-top: 2px !important;
+  margin-bottom: 2px !important;
   align-items: center !important;
+}
+
+html.am-compact-player [data-testid="now-playing-bar"] .player-controls__buttons,
+html.am-compact-player [data-testid="now-playing-bar"] .vuoiRt9fgNnPtLEiyZog {
+  gap: 9px !important;
+  margin-top: 0 !important;
+  margin-bottom: 3px !important;
 }
 
 [data-testid="now-playing-bar"] .player-controls__left,
@@ -1398,6 +1780,14 @@ input:checked ~ .x-toggle-indicatorWrapper {
   min-block-size: 28px !important;
   min-inline-size: 28px !important;
   padding: 0 !important;
+  transition: transform 0.2s var(--am-spring-open), color 0.16s ease;
+}
+
+[data-testid="now-playing-bar"] .player-controls__buttons button:not([data-testid="control-button-playpause"]):active,
+[data-testid="now-playing-bar"] .main-nowPlayingBar-extraControls button:not([data-testid="volume-bar-toggle-mute-button"]):active,
+[data-testid="now-playing-bar"] .IUYGQ1ar_HJsjBhthonA:active {
+  transform: scale(0.92);
+  transition-duration: 0.09s;
 }
 
 [data-testid="now-playing-bar"] :is([data-testid="control-button-shuffle"], [data-testid="control-button-repeat"])::before,
@@ -1433,11 +1823,16 @@ input:checked ~ .x-toggle-indicatorWrapper {
   background-color: var(--spice-text) !important;
   color: var(--spice-main) !important;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.20);
-  transition: transform 0.16s var(--am-ease);
+  transition: transform 0.22s var(--am-spring-open);
 }
 
 [data-testid="now-playing-bar"] button[data-testid="control-button-playpause"]:hover {
   transform: scale(1.07);
+}
+
+[data-testid="now-playing-bar"] button[data-testid="control-button-playpause"]:active {
+  transform: scale(0.93);
+  transition-duration: 0.09s;
 }
 
 [data-testid="now-playing-bar"] button[data-testid="control-button-playpause"] > span,
@@ -1509,7 +1904,7 @@ html.am-hide-btn-fullscreen.am-hide-btn-miniplayer [data-testid="now-playing-bar
 }
 
 [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):not([style*="--slider-width: 80px"]):not([style*="--slider-width: 100px"]) > div:has(.progress-bar, [data-testid="progress-bar"]),
-[data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
+[data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .am-vol-slider, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
   flex: 0 1 var(--am-vol-w, 74px) !important;
   width: var(--am-vol-w, 74px) !important;
   min-width: 48px !important;
@@ -1536,33 +1931,34 @@ html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:
   pointer-events: auto;
 }
 
-html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .Wd77zsAyau4UGFnxn60b) > :has(~ [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3)),
+html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .am-npb-extra, .Wd77zsAyau4UGFnxn60b) > :has(~ [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3)),
 html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3) [data-testid="volume-bar-toggle-mute-button"] {
   translate: var(--am-vol-shift) 0;
   will-change: translate;
   /* Follow the fading slider 25ms later so icons close cleanly behind it */
-  transition: translate 0.26s var(--am-spring-close) 0.285s;
+  transition: translate 0.26s var(--am-spring-close) 0.285s, color 0.14s ease !important;
 }
 
 html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3) [data-testid="volume-bar-toggle-mute-button"] {
   pointer-events: auto;
 }
 
-/* Keep :has() flat (Chromium drops nested :has() inside :has()) */
-html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .Wd77zsAyau4UGFnxn60b):has(
+/* Keep :has() flat and use > :not([data-testid="volume-bar"]) on open so Chromium never fails
+   to invalidate dynamically inserted siblings (e.g. SpotiVault's #lv-local-lyrics-btn) */
+html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .am-npb-extra, .Wd77zsAyau4UGFnxn60b):has(
   [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):hover,
   [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):active,
   [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3) :focus-visible,
   [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3) .J12ExuYvYUyfTCXQXD4H
-) > :has(~ [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3)),
+) > :not([data-testid="volume-bar"]),
 html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) [data-testid="volume-bar-toggle-mute-button"] {
-  translate: 0 0;
+  translate: 0 0 !important;
   /* Brief 30ms hover intent blocks accidental sweeps without feeling sluggish */
-  transition: translate 0.34s var(--am-spring-open) 0.03s;
+  transition: translate 0.34s var(--am-spring-open) 0.03s, color 0.14s ease !important;
 }
 
 html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):not([style*="--slider-width: 80px"]):not([style*="--slider-width: 100px"]) > div:has(.progress-bar, [data-testid="progress-bar"]),
-html.am-hover-volume [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
+html.am-hover-volume [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .am-vol-slider, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
   flex: 0 0 var(--am-vol-open) !important;
   width: var(--am-vol-open) !important;
   min-width: 0 !important;
@@ -1578,7 +1974,7 @@ html.am-hover-volume [data-testid="now-playing-bar"] :is(.volume-bar__slider-con
 }
 
 html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)):not(.DabE0nvIc3U1_SboC5v3):not([style*="--slider-width: 80px"]):not([style*="--slider-width: 100px"]) > div:has(.progress-bar, [data-testid="progress-bar"]),
-html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) :is(.volume-bar__slider-container, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
+html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) :is(.volume-bar__slider-container, .am-vol-slider, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
   opacity: 1 !important;
   visibility: visible;
   transform: translate3d(0, 0, 0) scale(1);
@@ -1675,14 +2071,52 @@ html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:
   height: 11px !important;
 }
 
-.playback-progressbar,
-[data-testid="playback-progressbar"] {
-  --progress-bar-height: 3.5px;
+/* GPU-only playback progress bar swell (scaleY, zero layout reflow on hover/drag)
+   matched to the volume slider: 6px end insets so the 12px knob never clips at 0%/100%,
+   knob bloom from 0.55 on Apple spring curves, and smooth accent transition.
+   Spotify declares --progress-bar-height on .progress-bar itself, so override it there. */
+[data-testid="now-playing-bar"] .playback-progressbar .progress-bar,
+[data-testid="now-playing-bar"] [data-testid="playback-progressbar"] .progress-bar {
+  --progress-bar-height: 6px;
 }
 
-.playback-progressbar:hover,
-[data-testid="playback-progressbar"]:hover {
-  --progress-bar-height: 5px;
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]) .x-progressBar-progressBarBg {
+  left: 6px;
+  width: calc(100% - 12px);
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]) .x-progressBar-progressBarBg > div:first-child {
+  transform: scaleY(0.5833);
+  transform-origin: center;
+  transition: transform 0.22s var(--am-spring-close), background-color 0.16s ease, box-shadow 0.18s ease;
+  will-change: transform;
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]):is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) .x-progressBar-progressBarBg > div:first-child {
+  transform: scaleY(0.92);
+  transition: transform 0.28s var(--am-spring-open), background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]):is(:active, :has(.J12ExuYvYUyfTCXQXD4H)) .x-progressBar-progressBarBg > div:first-child {
+  transform: scaleY(1.06);
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]) .progress-bar__slider {
+  display: flex !important;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.55);
+  transition: transform 0.22s var(--am-spring-close), opacity 0.14s ease-out;
+  will-change: transform, opacity, left;
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]):is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) .progress-bar__slider {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+  transition: transform 0.26s var(--am-spring-open), opacity 0.15s ease-out;
+}
+
+[data-testid="now-playing-bar"] :is(.playback-progressbar, [data-testid="playback-progressbar"]):is(:active, :has(.J12ExuYvYUyfTCXQXD4H)) .progress-bar__slider {
+  transform: translateY(-50%) scale(1.08);
 }
 
 .x-progressBar-progressBarBg {
@@ -1694,11 +2128,18 @@ html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:
   border-radius: 999px;
 }
 
-[data-testid="volume-bar"] .x-progressBar-fillColor {
-  transition: background-color 0.16s ease;
+[data-testid="volume-bar"] .x-progressBar-fillColor,
+[data-testid="playback-progressbar"] .x-progressBar-fillColor,
+.playback-progressbar .x-progressBar-fillColor {
+  transition: background-color 0.18s ease, box-shadow 0.2s ease;
 }
 
-.playback-progressbar:hover .x-progressBar-fillColor,
+.playback-progressbar:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) .x-progressBar-fillColor,
+[data-testid="playback-progressbar"]:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) .x-progressBar-fillColor {
+  background-color: var(--am-accent) !important;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--am-accent) 34%, transparent);
+}
+
 [data-testid="volume-bar"]:is(:hover, :active, :has(:focus-visible), :has(.J12ExuYvYUyfTCXQXD4H)) .x-progressBar-fillColor {
   background-color: var(--am-accent) !important;
 }
@@ -1708,18 +2149,21 @@ html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:
    ========================================================================== */
 
 .main-topBar-container,
+.am-topbar,
 .main-topBar-overlay {
   background: transparent !important;
 }
 
-.main-topBar-background {
+.main-topBar-background,
+.am-topbar-bg {
   border-radius: 0 !important;
   background: none !important;
 }
 
 /* Sticky scrolled entity top bar (e.g. "▶ Kanye West"):
    Always shows a crisp frosted backdrop once scrolled so it NEVER clashes over track rows! */
-.main-topBar-container::before {
+.main-topBar-container::before,
+.am-topbar::before {
   content: "";
   position: absolute;
   inset: 0 !important;
@@ -1733,8 +2177,13 @@ html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar"]:
   transition: opacity 0.16s ease;
 }
 
-html.am-main-scrolled .main-topBar-container::before {
+html.am-main-scrolled .main-topBar-container::before,
+html.am-main-scrolled .am-topbar::before {
   opacity: 1 !important;
+}
+
+.am-lyrics #main-view .am-topbar::before {
+  display: none !important;
 }
 
 .main-topBar-background::after {
@@ -1817,6 +2266,13 @@ html.am-main-scrolled .main-topBar-container::before {
   filter: none !important;
   padding: 5px;
   overflow-x: hidden !important;
+  transform-origin: top center;
+  animation: am-menu-in 0.26s var(--am-spring-open);
+}
+
+#sort-and-view-picker > [role="menu"],
+[data-tippy-root] > div[style*="contents"] > div > [role="menu"] {
+  animation: none !important;
 }
 
 [role="menu"],
@@ -1872,6 +2328,8 @@ html.am-main-scrolled .main-topBar-container::before {
   border-radius: var(--am-radius-l) !important;
   box-shadow: var(--am-rim), var(--am-shadow-sheet) !important;
   filter: none !important;
+  transform-origin: top center;
+  animation: am-menu-in 0.26s var(--am-spring-open);
 }
 
 #context-menu > form::before,
@@ -2470,19 +2928,22 @@ html.am-artist-immersive #main-view [data-encore-id="buttonSecondary"]:hover {
 
 html.am-artist-immersive #main-view [data-testid="adaptiveEntityTitle"],
 html.am-artist-immersive #main-view [data-testid="entityTitle"] {
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.42) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18) !important;
 }
 
-/* Artist Pick "Posted By ..." pill: keep translucent glass with crisp white text (no white-on-white pill!) */
+/* Artist Pick "Posted By ..." pill: keep smoked translucent glass with crisp white text (no white-on-white pill!) */
 html.am-artist-immersive .am-glass-pill,
+html.am-artist-immersive [data-testid="artist-pick-with-background-container"] > div > section:first-child,
 html.am-artist-immersive #main-view main [style*="background-color: rgb(255, 255, 255)"],
 html.am-artist-immersive .artist-artistPick-comment {
-  background-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: rgba(20, 21, 24, 0.56) !important;
   color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-html.am-artist-immersive .am-glass-pill * {
+html.am-artist-immersive .am-glass-pill *,
+html.am-artist-immersive [data-testid="artist-pick-with-background-container"] > div > section:first-child * {
   color: #ffffff !important;
 }
 html.am-artist-immersive #main-view main .encore-inverted-light-set {
@@ -2514,6 +2975,25 @@ html[data-am-clarity="frosted"].am-artist-immersive [data-testid="now-playing-ba
   --am-glass-edge-strong: rgba(255, 255, 255, 0.12);
   --am-rim: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
   --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
+}
+
+html[data-am-mode="light"][data-am-clarity="frosted"].am-artist-immersive [data-testid="now-playing-bar"] {
+  --spice-text: #1c1c1e;
+  --spice-rgb-text: 28, 28, 30;
+  --spice-main: #f6f6fa;
+  --text-base: #1c1c1e;
+  --text-subdued: rgba(28, 28, 30, 0.68);
+  --am-glass-capsule: rgba(250, 250, 254, 0.90);
+  --am-glass-edge-strong: rgba(0, 0, 0, 0.10);
+  --am-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.55);
+  --am-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 100%);
+  color: rgba(28, 28, 30, 0.72);
+}
+
+html[data-am-mode="light"]:is([data-am-accent="graphite"], [data-am-accent-tone="graphite"]).am-artist-immersive:not([data-am-clarity="frosted"]) [data-testid="now-playing-bar"] {
+  --am-accent: #98989d;
+  --am-accent-hover: #aeaeb2;
+  --am-on-accent: #111114;
 }
 
 html[data-am-clarity="clear"].am-artist-immersive [data-testid="now-playing-bar"] {
@@ -2638,14 +3118,28 @@ main [style*="--background-color"] {
   background: transparent !important;
 }
 
-.am-lyrics #global-nav-bar::after,
+/* Only strip global-nav backing on full-bleed /lyrics; Cinema Mode sits below global-nav */
+.am-lyrics:not(.am-cinema) #global-nav-bar::after,
 .am-lyrics #main-view::after {
   display: none;
 }
 
-.am-lyrics .main-view-container__scroll-node > [data-overlayscrollbars-viewport] {
-  -webkit-mask-image: linear-gradient(to bottom, transparent var(--am-nav-height), #000 calc(var(--am-nav-height) + 48px));
-  mask-image: linear-gradient(to bottom, transparent var(--am-nav-height), #000 calc(var(--am-nav-height) + 48px));
+.am-lyrics .main-view-container__scroll-node > [data-overlayscrollbars-viewport],
+.am-lyrics .am-main-scroller {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent var(--am-nav-height),
+    #000 calc(var(--am-nav-height) + 48px),
+    #000 calc(100% - 92px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent var(--am-nav-height),
+    #000 calc(var(--am-nav-height) + 48px),
+    #000 calc(100% - 92px),
+    transparent 100%
+  );
 }
 
 [style*="--lyrics-color-background"] {
@@ -2776,13 +3270,13 @@ img[src*="equaliser-green"] {
     --am-vol-cap: 56px;
   }
 
-  [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .dhrE1Mg11rVzWEJ5Xy84) {
+  [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .am-npb-grid, .dhrE1Mg11rVzWEJ5Xy84) {
     grid-template-columns: minmax(0, 1fr) minmax(176px, 232px) minmax(0, 1fr) !important;
     column-gap: 8px !important;
   }
 
   [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):not([style*="--slider-width: 80px"]):not([style*="--slider-width: 100px"]) > div:has(.progress-bar, [data-testid="progress-bar"]),
-  [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
+  [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .am-vol-slider, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
     flex-basis: 56px !important;
     width: 56px !important;
     min-width: 40px !important;
@@ -2790,12 +3284,11 @@ img[src*="equaliser-green"] {
 }
 
 @media (max-width: 720px) {
-  [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .dhrE1Mg11rVzWEJ5Xy84) {
+  [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-nowPlayingBar, .am-npb-grid, .dhrE1Mg11rVzWEJ5Xy84) {
     grid-template-columns: minmax(0, 1fr) minmax(156px, 198px) minmax(0, 1fr) !important;
     column-gap: 6px !important;
   }
 
-  [data-testid="now-playing-bar"] .main-nowPlayingWidget-coverArtContainer,
   [data-testid="now-playing-bar"] .KV63eJ1zGaIa5XagjJrQ,
   [data-testid="now-playing-bar"] [data-testid="cover-art-container"] {
     width: 34px !important;
@@ -2805,18 +3298,260 @@ img[src*="equaliser-green"] {
     margin-inline-end: 7px !important;
   }
 
+  [data-testid="now-playing-bar"] :is(
+    [data-testid="cover-art-container"] > div,
+    .main-nowPlayingWidget-coverArtContainer,
+    .main-nowPlayingWidget-coverArt,
+    [data-testid="cover-art-button"],
+    .cover-art
+  ) {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+  }
+
   [data-testid="now-playing-bar"] .player-controls__buttons,
   [data-testid="now-playing-bar"] .vuoiRt9fgNnPtLEiyZog {
     gap: 8px !important;
   }
 
   [data-testid="now-playing-bar"] [data-testid="volume-bar"]:not(.DabE0nvIc3U1_SboC5v3):not([style*="--slider-width: 80px"]):not([style*="--slider-width: 100px"]) > div:has(.progress-bar, [data-testid="progress-bar"]),
-  [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
+  [data-testid="now-playing-bar"] :is(.volume-bar__slider-container, .am-vol-slider, .GRePaldGFb3UeyjULrVd, .f6qznX9ZxqApiZY21CjR):not(.XXvketj9of6WScscnAix):not(.BbvskFurY2ErUOMerplg) {
     display: none !important;
   }
 
-  html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .Wd77zsAyau4UGFnxn60b) > :has(~ [data-testid="volume-bar"]),
+  html.am-hover-volume [data-testid="now-playing-bar"] :is(.main-nowPlayingBar-extraControls, .am-npb-extra, .Wd77zsAyau4UGFnxn60b) > :has(~ [data-testid="volume-bar"]),
   html.am-hover-volume [data-testid="now-playing-bar"] [data-testid="volume-bar-toggle-mute-button"] {
     translate: 0 0 !important;
   }
+}
+
+/* ==========================================================================
+   13. Spicetify Marketplace Deep Integration
+       Matches Marketplace tabs, search/filter pills, cards, tags, and modals
+       to Liquid Glass capsules while keeping the card grid calm and airy.
+   ========================================================================== */
+
+.marketplace-tabBar,
+.marketplace-tabBar-nav {
+  display: inline-flex;
+  align-items: center;
+}
+
+.marketplace-tabBar-header {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 3px;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  background-color: var(--am-glass-ctl) !important;
+  background-image: var(--am-sheen) !important;
+  -webkit-backdrop-filter: var(--am-blur);
+  backdrop-filter: var(--am-blur);
+  border: 1px solid var(--am-glass-edge) !important;
+  box-shadow: var(--am-rim), var(--am-shadow-ctl) !important;
+}
+
+html[data-am-clarity="frosted"] .marketplace-tabBar-header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.marketplace-tabBar-headerItem {
+  margin: 0 !important;
+}
+
+.marketplace-tabBar-headerItemLink {
+  display: inline-flex !important;
+  align-items: center;
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--spice-subtext) !important;
+  font-weight: 600 !important;
+  transition: background-color 0.2s var(--am-ease), color 0.18s ease, box-shadow 0.2s var(--am-ease), transform 0.16s var(--am-spring-open) !important;
+}
+
+.marketplace-tabBar-headerItemLink:hover {
+  color: var(--spice-text) !important;
+  background-color: var(--am-raised) !important;
+}
+
+.marketplace-tabBar-headerItemLink:active {
+  transform: scale(0.95);
+}
+
+.marketplace-tabBar-headerItemLink.marketplace-tabBar-active {
+  background-color: var(--am-glass-ctl-hover) !important;
+  color: var(--spice-text) !important;
+  box-shadow: var(--am-rim-soft), 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+}
+
+.marketplace-header {
+  gap: 12px;
+  align-items: center;
+}
+
+.marketplace-header .searchbar--bar__wrapper {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.marketplace-header .searchbar-bar {
+  border-radius: 999px !important;
+  background-color: var(--am-glass-ctl) !important;
+  background-image: var(--am-sheen) !important;
+  -webkit-backdrop-filter: var(--am-blur);
+  backdrop-filter: var(--am-blur);
+  border: 1px solid var(--am-glass-edge) !important;
+  box-shadow: var(--am-rim), var(--am-shadow-ctl) !important;
+  color: var(--spice-text) !important;
+  padding: 7px 14px !important;
+  transition: background-color 0.2s var(--am-ease), border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.marketplace-header .searchbar-bar:focus {
+  border-color: var(--am-accent) !important;
+  background-color: var(--am-glass-ctl-hover) !important;
+  box-shadow: var(--am-rim), 0 0 0 3px var(--am-active-tint) !important;
+  outline: none !important;
+}
+
+.marketplace-header-icon-button,
+#marketplace-settings-button,
+#marketplace-update,
+.marketplace-sort-bar button,
+.marketplace-sort-container select {
+  border-radius: 999px !important;
+  background-color: var(--am-glass-ctl) !important;
+  background-image: var(--am-sheen) !important;
+  -webkit-backdrop-filter: var(--am-blur);
+  backdrop-filter: var(--am-blur);
+  border: 1px solid var(--am-glass-edge) !important;
+  box-shadow: var(--am-rim), var(--am-shadow-ctl) !important;
+  color: var(--spice-text) !important;
+  transition: background-color 0.18s var(--am-ease), transform 0.2s var(--am-spring-open) !important;
+}
+
+html[data-am-clarity="frosted"] .marketplace-header .searchbar-bar,
+html[data-am-clarity="frosted"] .marketplace-header-icon-button,
+html[data-am-clarity="frosted"] #marketplace-settings-button,
+html[data-am-clarity="frosted"] #marketplace-update,
+html[data-am-clarity="frosted"] .marketplace-sort-bar button,
+html[data-am-clarity="frosted"] .marketplace-sort-container select {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.am-marketplace .main-topBar-background {
+  background: none !important;
+}
+
+.marketplace-header-icon-button:hover,
+#marketplace-settings-button:hover,
+.marketplace-sort-bar button:hover {
+  background-color: var(--am-glass-ctl-hover) !important;
+}
+
+.marketplace-header-icon-button:active,
+#marketplace-settings-button:active,
+#marketplace-update:active,
+.marketplace-sort-bar button:active {
+  transform: scale(0.94);
+}
+
+#marketplace-update {
+  background-color: var(--am-accent) !important;
+  border-color: transparent !important;
+  color: var(--am-on-accent) !important;
+}
+
+#marketplace-update:hover {
+  background-color: var(--am-accent-hover) !important;
+}
+
+/* Calm, clean Marketplace cards */
+.marketplace-grid :is(.marketplace-card--extension, .marketplace-card--theme, .marketplace-card--snippet, .marketplace-card--app) {
+  background-color: var(--am-raised) !important;
+  border-radius: var(--am-radius-m) !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.2s var(--am-ease), border-color 0.2s var(--am-ease), transform 0.22s var(--am-spring-open) !important;
+}
+
+.marketplace-grid :is(.marketplace-card--extension, .marketplace-card--theme, .marketplace-card--snippet, .marketplace-card--app):hover {
+  background-color: var(--am-hover) !important;
+  border-color: var(--am-separator) !important;
+}
+
+.marketplace-grid .marketplace-card--installed {
+  border-color: color-mix(in srgb, var(--am-accent) 36%, transparent) !important;
+}
+
+.marketplace-card-desc,
+.marketplace-cardSubHeader {
+  color: var(--spice-subtext) !important;
+}
+
+.marketplace-card__tags {
+  gap: 5px;
+}
+
+.marketplace-card__tag,
+.marketplace-card__tags-more-btn {
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  background-color: var(--am-glass-ctl) !important;
+  border: 1px solid var(--am-glass-edge) !important;
+  color: var(--spice-subtext) !important;
+  transition: background-color 0.16s var(--am-ease), color 0.16s ease !important;
+}
+
+.marketplace-card__tag:hover,
+.marketplace-card__tags-more-btn:hover {
+  background-color: var(--am-glass-ctl-hover) !important;
+  color: var(--spice-text) !important;
+}
+
+.marketplace-installButton {
+  background-color: var(--am-accent) !important;
+  color: var(--am-on-accent) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--am-accent) 34%, transparent) !important;
+  transition: transform 0.2s var(--am-spring-open), background-color 0.16s ease !important;
+}
+
+.marketplace-installButton:hover {
+  background-color: var(--am-accent-hover) !important;
+  transform: scale(1.06);
+}
+
+.marketplace-installButton:active {
+  transform: scale(0.94);
+}
+
+/* Marketplace Settings & Custom Snippet modals */
+#marketplace-config-container .settings-row,
+#marketplace-add-snippet-container .marketplace-customCSS-input-container {
+  border-color: var(--am-separator) !important;
+}
+
+#marketplace-config-container .settings-heading {
+  color: var(--spice-text) !important;
+  font-weight: 700 !important;
+}
+
+#marketplace-add-snippet-container :is(input, textarea, .marketplace-code-editor, .snippet-code-editor) {
+  background-color: var(--am-raised) !important;
+  border: 1px solid var(--am-separator) !important;
+  border-radius: var(--am-radius-s) !important;
+  color: var(--spice-text) !important;
+}
+
+#marketplace-add-snippet-container :is(input, textarea, .marketplace-code-editor, .snippet-code-editor):focus {
+  border-color: var(--am-accent) !important;
+  box-shadow: 0 0 0 3px var(--am-active-tint) !important;
+  outline: none !important;
 }

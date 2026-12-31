@@ -1,10 +1,11 @@
 /*
- * Liquid Glass — Theme Runtime (v2.3)
- *  - True Dark & Light Liquid Glass mode detection (data-am-mode)
+ * Liquid Glass — Theme Runtime (v2.4)
+ *  - True Dark & Light Liquid Glass mode detection (data-am-mode) + System Auto Light/Dark
+ *  - Dynamic Album-Art Accent with WCAG 4.5:1 contrast clamping & smooth @property cross-fades
  *  - Ambient album-art glass aura & smooth cover sync (full fallback chain)
- *  - Pointer-reactive specular lighting on floating glass capsules
- *  - Control-Center Liquid Glass Popover (8 Apple accents, Clarity, Ambient Aura)
- *  - Resilient macOS / Spotify 1.3.x DOM tagging:
+ *  - Control-Center Liquid Glass Popover (Auto + 8 Apple accents, Appearance, Clarity, Player layout)
+ *  - Self-healing Spotify structural landmarks + DevTools diagnostic helper (window.LiquidGlass.diagnose)
+ *  - Resilient macOS / Windows / Linux / Spotify 1.3.x DOM tagging:
  *      * Strips Home page dynamic olive/brown wash behind filter chips (.am-clear-bg)
  *      * Detects expanded Cover Art lightbox modals (.am-image-modal) so they float cleanly
  *      * Rounds square covers cleanly (.am-r12) without touching circular artist images
@@ -50,10 +51,17 @@
         clarity: ["liquid", "frosted", "clear"].includes(saved.clarity) ? saved.clarity : "liquid",
         aura: saved.aura !== false,
         hoverVolume: saved.hoverVolume === true,
+        compactPlayer: saved.compactPlayer === true,
         playerButtons: normalizePlayerButtons(saved.playerButtons),
       };
     } catch {
-      return { clarity: "liquid", aura: true, hoverVolume: false, playerButtons: normalizePlayerButtons(null) };
+      return {
+        clarity: "liquid",
+        aura: true,
+        hoverVolume: false,
+        compactPlayer: false,
+        playerButtons: normalizePlayerButtons(null),
+      };
     }
   }
 
@@ -69,6 +77,18 @@
     [818, 276, 66, 0],
   ];
 
+  // Compact Hug capsule layouts (toggled via "Compact Player"): hugs visible controls tightly
+  // with zero dead horizontal void while keeping Play/Pause centered, artist names unclipped,
+  // and Hover Volume unclipped.
+  const COMPACT_PLAYER_LAYOUTS = [
+    [568, 212, 62, 0],
+    [586, 216, 62, 0],
+    [608, 220, 62, 0],
+    [644, 226, 60, 0],
+    [692, 232, 56, 0],
+    [740, 236, 54, 0],
+  ];
+
   let glassPrefs = loadGlassPrefs();
   function applyGlassPrefs(next) {
     const mergedButtons = next.playerButtons
@@ -79,13 +99,15 @@
     html.dataset.amClarity = glassPrefs.clarity;
     html.dataset.amAura = glassPrefs.aura ? "on" : "off";
     html.classList.toggle("am-hover-volume", Boolean(glassPrefs.hoverVolume));
+    html.classList.toggle("am-compact-player", Boolean(glassPrefs.compactPlayer));
     let visibleExtra = 0;
     for (const item of PLAYER_BUTTON_ITEMS) {
       const enabled = Boolean(glassPrefs.playerButtons[item.key]);
       html.classList.toggle("am-hide-btn-" + item.key, !enabled);
       if (enabled) visibleExtra++;
     }
-    const [maxW, centerW, volW, rGap] = PLAYER_LAYOUTS[Math.min(PLAYER_LAYOUTS.length - 1, visibleExtra)];
+    const table = glassPrefs.compactPlayer ? COMPACT_PLAYER_LAYOUTS : PLAYER_LAYOUTS;
+    const [maxW, centerW, volW, rGap] = table[Math.min(table.length - 1, visibleExtra)];
     html.style.setProperty("--am-npb-max", maxW + "px");
     html.style.setProperty("--am-npb-center", centerW + "px");
     html.style.setProperty("--am-vol-w", volW + "px");
@@ -95,6 +117,241 @@
     } catch {}
   }
   applyGlassPrefs(glassPrefs);
+
+  // Shared scheme & dynamic-accent state declared early so startup hooks never hit TDZ
+  const root = document.documentElement;
+  const MAX_COVER_COLOR_CACHE = 64;
+  const coverColorCache = new Map();
+  let dynamicAccentRgb = null;
+  let dynamicAccentReqId = 0;
+  let dynamicAccentCanvas = null;
+  let base = null;
+  let baseAccent = "Red";
+  let mode = "Dark";
+  let modeSource = "manual"; // "manual" | "system"
+  let accent = "Red";
+  let sig = "";
+  let accentsByMode = {};
+
+  // Bounded startup retry registry so missing DOM hooks never spin forever.
+  // Re-invoking with the same name cancels any prior timer, and timed_out hooks
+  // self-recover cleanly on real DOM mutations via retryTimedOutHooks() (zero idle polling).
+  const startupState = {};
+  const retryTimers = {};
+  const retryCallbacks = {};
+  function retryUntil(name, fn, { intervalMs = 300, maxAttempts = 40 } = {}) {
+    if (retryTimers[name]) {
+      clearTimeout(retryTimers[name]);
+      delete retryTimers[name];
+    }
+    retryCallbacks[name] = fn;
+    let attempts = 0;
+    startupState[name] = { status: "pending", attempts: 0, maxAttempts };
+    const tick = () => {
+      delete retryTimers[name];
+      attempts += 1;
+      startupState[name].attempts = attempts;
+      if (fn()) {
+        startupState[name].status = "ok";
+        delete retryCallbacks[name];
+        return;
+      }
+      if (attempts >= maxAttempts) {
+        startupState[name].status = "timed_out";
+        return;
+      }
+      retryTimers[name] = setTimeout(tick, intervalMs);
+    };
+    tick();
+  }
+
+  function retryTimedOutHooks() {
+    for (const [name, state] of Object.entries(startupState)) {
+      if (state.status !== "timed_out") continue;
+      const fn = retryCallbacks[name];
+      if (!fn) continue;
+      state.attempts += 1;
+      if (fn()) {
+        state.status = "ok";
+        delete retryCallbacks[name];
+      }
+    }
+  }
+
+  // Self-healing structural landmark hooks (survive Spotify class-map drops on day 1)
+  function findNowPlayingSlots() {
+    const bar = document.querySelector('[data-testid="now-playing-bar"]');
+    if (!bar) return null;
+    const ctrl = bar.querySelector('[data-testid="player-controls"]');
+    const widget = bar.querySelector('[data-testid="now-playing-widget-v2"], [data-testid="cover-art-container"]');
+    const vol = bar.querySelector('[data-testid="volume-bar"]');
+    let grid = bar.querySelector(".main-nowPlayingBar-nowPlayingBar");
+    if (!grid && ctrl) {
+      for (let el = ctrl.parentElement; el && el !== bar; el = el.parentElement) {
+        const kids = [...el.children];
+        if (kids.length >= 3 && ((widget && el.contains(widget)) || (vol && el.contains(vol)))) {
+          grid = el;
+          break;
+        }
+      }
+    }
+    if (!grid) return null;
+    const kids = [...grid.children];
+    const left =
+      grid.querySelector(":scope > .main-nowPlayingBar-left") ||
+      (widget ? kids.find((c) => c.contains(widget)) : kids[0]) ||
+      null;
+    const center =
+      grid.querySelector(":scope > .main-nowPlayingBar-center") ||
+      (ctrl ? kids.find((c) => c.contains(ctrl)) : kids[1]) ||
+      null;
+    const right =
+      grid.querySelector(":scope > .main-nowPlayingBar-right") ||
+      (vol ? kids.find((c) => c.contains(vol)) : kids[2]) ||
+      null;
+    let extra = right?.querySelector(".main-nowPlayingBar-extraControls") || null;
+    if (!extra && right && vol) {
+      extra = vol.parentElement && right.contains(vol.parentElement) ? vol.parentElement : right;
+    }
+    let volSlider = vol?.querySelector(".volume-bar__slider-container") || null;
+    if (!volSlider && vol) {
+      volSlider = [...vol.children].find((c) => c.querySelector('.progress-bar, [data-testid="progress-bar"]')) || null;
+    }
+    return { bar, grid, left, center, right, extra, vol, volSlider };
+  }
+
+  const HOOK_SPECS = [
+    {
+      id: "globalNav",
+      required: true,
+      semantic: "#global-nav-bar",
+      fallback: () => document.querySelector('header[role="banner"], #global-nav-bar'),
+      tag: "am-landmark-nav",
+    },
+    {
+      id: "leftSidebar",
+      required: true,
+      semantic: "#Desktop_LeftSidebar_Id",
+      fallback: () => document.querySelector('#Desktop_LeftSidebar_Id, .Root__nav-bar, nav[aria-label="Main"]'),
+      tag: "am-landmark-left-sidebar",
+    },
+    {
+      id: "mainView",
+      required: true,
+      semantic: "#main-view",
+      fallback: () => document.querySelector("#main-view, .Root__main-view"),
+      tag: "am-landmark-main-view",
+    },
+    {
+      id: "nowPlayingBar",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"]',
+      fallback: () => document.querySelector('footer[data-testid="now-playing-bar"], [data-testid="now-playing-bar"]'),
+      tag: "am-landmark-player",
+    },
+    {
+      id: "nowPlayingGrid",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"] .main-nowPlayingBar-nowPlayingBar',
+      fallback: (getSlots) => getSlots()?.grid || null,
+      tag: "am-npb-grid",
+    },
+    {
+      id: "nowPlayingLeft",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"] .main-nowPlayingBar-left',
+      fallback: (getSlots) => getSlots()?.left || null,
+      tag: "am-npb-left",
+    },
+    {
+      id: "nowPlayingCenter",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"] .main-nowPlayingBar-center',
+      fallback: (getSlots) => getSlots()?.center || null,
+      tag: "am-npb-center",
+    },
+    {
+      id: "nowPlayingRight",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"] .main-nowPlayingBar-right',
+      fallback: (getSlots) => getSlots()?.right || null,
+      tag: "am-npb-right",
+    },
+    {
+      id: "nowPlayingExtra",
+      required: true,
+      semantic: '[data-testid="now-playing-bar"] .main-nowPlayingBar-extraControls',
+      fallback: (getSlots) => getSlots()?.extra || null,
+      tag: "am-npb-extra",
+    },
+    {
+      id: "volumeSlider",
+      required: false,
+      semantic: '[data-testid="now-playing-bar"] .volume-bar__slider-container',
+      fallback: (getSlots) => getSlots()?.volSlider || null,
+      tag: "am-vol-slider",
+    },
+    {
+      id: "topBar",
+      required: false,
+      semantic: "#main-view .main-topBar-container",
+      fallback: () => document.querySelector("#main-view header"),
+      tag: "am-topbar",
+    },
+    {
+      id: "topBarBg",
+      required: false,
+      semantic: "#main-view .main-topBar-background",
+      fallback: () => document.querySelector("#main-view header > div:first-child"),
+      tag: "am-topbar-bg",
+    },
+    {
+      id: "mainScroller",
+      required: true,
+      semantic: ".main-view-container__scroll-node > [data-overlayscrollbars-viewport]",
+      fallback: () => document.querySelector("#main-view [data-overlayscrollbars-viewport]"),
+      tag: "am-main-scroller",
+    },
+    {
+      id: "leftSidebarHeader",
+      required: false,
+      semantic: "#Desktop_LeftSidebar_Id .main-yourLibraryX-header",
+      fallback: () => document.querySelector("#Desktop_LeftSidebar_Id header"),
+      tag: "am-sidebar-header",
+    },
+    {
+      id: "historyButtons",
+      required: false,
+      semantic: "#global-nav-bar .main-globalNav-historyButtons",
+      fallback: () => document.querySelector("#global-nav-bar .am-history"),
+      tag: null,
+    },
+  ];
+
+  function healStructuralLandmarks() {
+    let cachedSlots = undefined;
+    const getSlots = () => {
+      if (cachedSlots === undefined) cachedSlots = findNowPlayingSlots();
+      return cachedSlots;
+    };
+    const results = [];
+    for (const spec of HOOK_SPECS) {
+      const semanticEl = document.querySelector(spec.semantic);
+      const fallbackEl = semanticEl || spec.fallback(getSlots);
+      if (fallbackEl && spec.tag && !fallbackEl.classList.contains(spec.tag)) {
+        fallbackEl.classList.add(spec.tag);
+      }
+      const status = semanticEl ? "ok" : fallbackEl ? "healed" : "missing";
+      results.push({
+        id: spec.id,
+        required: spec.required,
+        status,
+        semantic: spec.semantic,
+        tag: spec.tag || "",
+      });
+    }
+    return results;
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Cover Rounding + View Flagging + Home Wash & Image Modal Tagging
@@ -205,6 +462,13 @@
   }
 
   let currentCoverUri = "";
+  let currentCoverHttpUrl = "";
+  function extractCssCoverUrl() {
+    const raw = document.documentElement.style.getPropertyValue("--am-cover") || "";
+    const m = raw.match(/url\(\s*["']?((?:https?:\/\/|data:image\/)[^"')]+)["']?\s*\)/i);
+    return m ? m[1] : "";
+  }
+
   function syncCover() {
     const item =
       window.Spicetify?.Player?.data?.item ||
@@ -216,22 +480,51 @@
       meta.image_url ||
       meta.image_small_url ||
       "";
-    if (!uri || uri === currentCoverUri) return;
+    if (!uri) return;
+    if (uri.startsWith("spotify:localfileimage:")) {
+      currentCoverUri = uri;
+      const cssUrl = extractCssCoverUrl();
+      const isLocalArtUrl = Boolean(cssUrl && !/^https?:\/\/i\.scdn\.co\//i.test(cssUrl));
+      if (isLocalArtUrl) {
+        if (cssUrl !== currentCoverHttpUrl) {
+          currentCoverHttpUrl = cssUrl;
+          if (accent === "Auto") updateDynamicAccent(cssUrl);
+        }
+      } else {
+        if (cssUrl) {
+          root.style.removeProperty("--am-cover");
+          root.classList.remove("am-has-cover");
+        }
+        if (currentCoverHttpUrl || dynamicAccentRgb) {
+          currentCoverHttpUrl = "";
+          dynamicAccentRgb = null;
+          if (accent === "Auto") applyPaletteVars(buildPalette(mode, "Auto"), "Auto");
+        }
+      }
+      return;
+    }
+    if (uri === currentCoverUri) return;
     currentCoverUri = uri;
     const url = uri.startsWith("spotify:image:")
       ? "https://i.scdn.co/image/" + uri.split(":").pop()
       : uri;
+    currentCoverHttpUrl = url;
     document.documentElement.style.setProperty("--am-cover", `url("${url}")`);
     document.documentElement.classList.add("am-has-cover");
+    if (accent === "Auto") updateDynamicAccent(url);
   }
 
   function flagViews() {
     const root = document.documentElement.classList;
     const cinema = document.querySelector('[style*="--cinema-mode-bg-color-from"]');
+    const isCinemaOpen = Boolean(cinema || document.querySelector(".Root__cinema-view"));
     const pathname = window.Spicetify?.Platform?.History?.location?.pathname || "";
+    root.toggle("am-cinema", isCinemaOpen);
     root.toggle(
       "am-lyrics",
-      pathname === "/lyrics" || (Boolean(cinema) && !cinema.style.getPropertyValue("--cinema-mode-bg-image"))
+      pathname === "/lyrics" ||
+        pathname === "/local-vault/lyrics" ||
+        (Boolean(cinema) && !cinema.style.getPropertyValue("--cinema-mode-bg-image"))
     );
     if (cinema) queueViews();
 
@@ -278,8 +571,8 @@
         if (headerImg?.src && !headerImg.src.includes("equaliser")) heroUrl = headerImg.src;
       }
     }
-    const hasHeroBanner = Boolean(isArtistRoute && heroUrl && glassPrefs.aura);
-    root.toggle("am-artist-has-banner", Boolean(isArtistRoute && hasBeforeBanner));
+    const hasHeroBanner = Boolean(isArtistRoute && !isCinemaOpen && heroUrl && glassPrefs.aura);
+    root.toggle("am-artist-has-banner", Boolean(isArtistRoute && !isCinemaOpen && hasBeforeBanner));
     root.toggle("am-hero-banner", hasHeroBanner);
     root.toggle("am-artist-immersive", hasHeroBanner);
     if (hasHeroBanner) {
@@ -291,7 +584,7 @@
       // Use #main-view main directly (Spotify 1.3.13 doesn't always use section[data-testid="artist-page"]!)
       if (artistMain && mainView) {
         const mvW = mainView.getBoundingClientRect().width || 800;
-        artistMain.querySelectorAll("div:not(.am-clear-bg), span:not(.am-glass-pill)").forEach((d) => {
+        artistMain.querySelectorAll("div:not(.am-clear-bg), span:not(.am-glass-pill), section:not(.am-glass-pill)").forEach((d) => {
           const bg = getComputedStyle(d).backgroundColor || "";
           // Catch small solid-white pills (like Artist Pick "Posted By ...") so they don't go white-on-white
           const r = d.getBoundingClientRect();
@@ -473,10 +766,12 @@
     if (!viewsQueued) {
       viewsQueued = setTimeout(() => {
         viewsQueued = 0;
+        retryTimedOutHooks();
+        healStructuralLandmarks();
         syncCover();
         flagViews();
-        document.querySelectorAll(".main-topBar-background").forEach(syncTopBar);
-        document.querySelectorAll(SCROLLERS).forEach((s) => alignEnd(s, false));
+        document.querySelectorAll(".main-topBar-background, .am-topbar-bg").forEach(syncTopBar);
+        document.querySelectorAll(SCROLLERS + ", .am-main-scroller").forEach((s) => alignEnd(s, false));
       }, 220);
     }
   }
@@ -532,14 +827,11 @@
   // Scope topBar style observation to #main-view so slider pointermove / playback ticks never wake it
   const topBarStyleObs = new MutationObserver((mutations) => {
     for (const m of mutations) {
-      if (m.target.classList?.contains("main-topBar-background")) syncTopBar(m.target);
+      if (m.target.classList?.contains("main-topBar-background") || m.target.classList?.contains("am-topbar-bg")) {
+        syncTopBar(m.target);
+      }
     }
   });
-  (function bindTopBarStyleObs() {
-    const mv = document.getElementById("main-view");
-    if (!mv) return setTimeout(bindTopBarStyleObs, 400);
-    topBarStyleObs.observe(mv, { attributes: true, attributeFilter: ["style"], subtree: true });
-  })();
 
   document.addEventListener("load", (e) => {
     if (e.target?.tagName === "IMG" && e.target.closest?.('[role="dialog"], .GenericModal')) {
@@ -575,11 +867,11 @@
         }
         alignSet.add(target);
       }
-      if (target?.matches?.(".main-view-container__scroll-node > [data-overlayscrollbars-viewport]")) {
+      if (target?.matches?.(".main-view-container__scroll-node > [data-overlayscrollbars-viewport], .am-main-scroller")) {
         const st = target.scrollTop;
         const scrolled = st > 160;
         document.documentElement.classList.toggle("am-main-scrolled", scrolled);
-        const topBar = document.querySelector("#main-view .main-topBar-container");
+        const topBar = document.querySelector("#main-view .main-topBar-container, #main-view .am-topbar");
         if (topBar) {
           topBar.style.setProperty("--am-tb", scrolled ? "1" : String(Math.max(0, Math.min(1, (st - 100) / 80))));
         }
@@ -591,34 +883,8 @@
     { capture: true, passive: true }
   );
 
-  (function bindPlayer() {
-    if (!window.Spicetify?.Player?.addEventListener) return setTimeout(bindPlayer, 400);
-    Spicetify.Player.addEventListener("songchange", syncCover);
-    syncCover();
-  })();
-
-  (function waitForHistory() {
-    const history = window.Spicetify?.Platform?.History;
-    if (!history) return setTimeout(waitForHistory, 300);
-    const onRoute = (loc) => {
-      const root = document.documentElement.classList;
-      root.toggle("am-home", loc.pathname === "/");
-      root.toggle("am-search", loc.pathname.startsWith("/search"));
-      root.toggle("am-feed", loc.pathname === "/content-feed");
-      root.toggle("am-local-vault", loc.pathname.startsWith("/local-vault"));
-      flagViews();
-    };
-    history.listen((loc) => {
-      document.documentElement.classList.remove("am-main-scrolled");
-      document.querySelector("#main-view .main-topBar-container")?.style.setProperty("--am-tb", "0");
-      onRoute(loc);
-      document
-        .querySelector(".main-view-container__scroll-node > [data-overlayscrollbars-viewport]")
-        ?.style.removeProperty("--am-tail");
-      queueViews();
-    });
-    onRoute(history.location);
-  })();
+  // Startup listeners (topBarStyleObs, playerListener, historyListener, navBarObs) are bound
+  // in the bottom bootstrap block once all scheme & color constants are initialized.
 
   // Specular sheen is kept static in CSS: mutating --am-mx/--am-my on pointermove forced
   // full-capsule style recalc and backdrop-filter repaints on every mouse move.
@@ -668,25 +934,24 @@
 
   const ACCENTS = {
     Red: ["FA2D48", "FF4F68", "FA2D48", "E0203E"],
-    Pink: ["FF375F", "FF6482", "FF2D55", "E0204A"],
+    Graphite: ["98989D", "AEAEB2", "6E6E73", "545458", "111114", "FFFFFF"],
     Orange: ["FF9F0A", "FFB340", "FF9500", "E08600", "111114"],
     Blue: ["0A84FF", "409CFF", "007AFF", "0062CC"],
     Indigo: ["5E5CE6", "7D7AFF", "5856D6", "4240B8"],
     Purple: ["BF5AF2", "DA8FFF", "AF52DE", "9640C4"],
-    Teal: ["40C8E0", "64D2FF", "00A3C4", "0084A0", "111114"],
+    Teal: ["40C8E0", "64D2FF", "007A99", "00627B", "111114", "FFFFFF"],
     Green: ["30D158", "5DE07F", "34C759", "28A745", "111114"],
   };
 
   const SCHEME_KEY = "am-pro-scheme";
-  const VERSION = "2.3.0";
+  const VERSION = "2.4.0";
   const SUN =
     '<svg role="img" height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M3.1 12.9l1.4-1.4M11.5 4.5l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
   const MOON =
     '<svg role="img" height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><path d="M6.2 1.5A6.5 6.5 0 1 0 14.5 9.8 5.2 5.2 0 0 1 6.2 1.5z"/></svg>';
   const DOT =
-    '<svg role="img" height="16" width="16" viewBox="0 0 16 16"><defs><radialGradient id="am-drop-light" cx="32%" cy="26%" r="64%"><stop offset="0" stop-color="#fff" stop-opacity=".72"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="8" cy="8" r="7" style="fill:var(--spice-button)"/><circle cx="8" cy="8" r="7" fill="url(#am-drop-light)"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".75"/></svg>';
+    '<svg role="img" height="16" width="16" viewBox="0 0 16 16"><defs><radialGradient id="am-drop-light" cx="32%" cy="26%" r="64%"><stop offset="0" stop-color="#fff" stop-opacity=".72"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="8" cy="8" r="7" style="fill:var(--am-accent,var(--spice-button))"/><circle cx="8" cy="8" r="7" fill="url(#am-drop-light)"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".75"/></svg>';
 
-  const root = document.documentElement;
   const readHex = (k) => getComputedStyle(root).getPropertyValue("--spice-" + k).trim().replace("#", "").toUpperCase();
 
   function isHexLight(hex) {
@@ -697,31 +962,180 @@
     return (r * 299 + g * 587 + b * 114) / 1000 > 140;
   }
 
-  let base = null;
-  let baseAccent = "Red";
-  let mode = "Dark";
-  let accent = "Red";
-  let sig = "";
-  let accentsByMode = {};
+  // ---------------------------------------------------------------------------
+  // 4a. WCAG 2.1 Contrast & Dynamic Album-Art Accent Engine
+  // ---------------------------------------------------------------------------
+  function hexToRgb(hex) {
+    const h = String(hex || "").replace("#", "").trim();
+    if (h.length !== 6) return [250, 45, 72];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
 
-  function buildPalette(target, accName) {
-    const a = ACCENTS[accName] || ACCENTS.Red;
-    const idx = target === "Dark" ? 0 : 2;
+  function rgbToHex(r, g, b) {
+    return [r, g, b]
+      .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    return [h / 6, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    const hn = ((h % 1) + 1) % 1;
+    if (s <= 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    return [
+      Math.round(hue2rgb(hn + 1 / 3) * 255),
+      Math.round(hue2rgb(hn) * 255),
+      Math.round(hue2rgb(hn - 1 / 3) * 255),
+    ];
+  }
+
+  function relativeLuminance(rgb) {
+    const lin = (c) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  }
+
+  function contrastRatio(rgbA, rgbB) {
+    const la = relativeLuminance(rgbA);
+    const lb = relativeLuminance(rgbB);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  const SURFACE_DARK_ELEVATED = hexToRgb("28292D");
+  const SURFACE_LIGHT_MAIN = hexToRgb("F7F7FA");
+  const INK_DARK = hexToRgb("111114");
+  const INK_LIGHT = hexToRgb("FFFFFF");
+
+  function clampAccentForMode(rgb, targetMode) {
+    const isDark = targetMode === "Dark";
+    const [h, rawS, rawL] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+
+    // Monochrome artwork gracefully resolves to Graphite
+    if (rawS < 0.09) {
+      const g = ACCENTS.Graphite;
+      const idx = isDark ? 0 : 2;
+      return {
+        button: g[idx],
+        "button-active": g[idx + 1],
+        "on-accent": isDark ? g[4] : g[5],
+      };
+    }
+
+    const s = Math.max(0.42, Math.min(0.86, rawS));
+    const surface = isDark ? SURFACE_DARK_ELEVATED : SURFACE_LIGHT_MAIN;
+    const minContrast = 4.55;
+    let l = rawL;
+
+    if (isDark) {
+      let lo = Math.max(0.32, l);
+      let hi = 0.88;
+      if (contrastRatio(hslToRgb(h, s, lo), surface) < minContrast) {
+        for (let i = 0; i < 18; i++) {
+          const mid = (lo + hi) / 2;
+          if (contrastRatio(hslToRgb(h, s, mid), surface) >= minContrast) hi = mid;
+          else lo = mid;
+        }
+        l = hi;
+      } else {
+        l = Math.min(0.76, lo);
+      }
+    } else {
+      let lo = 0.14;
+      let hi = Math.min(0.62, l);
+      if (contrastRatio(hslToRgb(h, s, hi), surface) < minContrast) {
+        for (let i = 0; i < 18; i++) {
+          const mid = (lo + hi) / 2;
+          if (contrastRatio(hslToRgb(h, s, mid), surface) >= minContrast) lo = mid;
+          else hi = mid;
+        }
+        l = lo;
+      } else {
+        l = Math.max(0.24, hi);
+      }
+    }
+
+    const clampedRgb = hslToRgb(h, s, l);
+    const hoverRgb = hslToRgb(h, Math.min(0.92, s + 0.04), isDark ? Math.min(0.92, l + 0.07) : Math.max(0.12, l - 0.07));
+    const crDarkInk = contrastRatio(clampedRgb, INK_DARK);
+    const crLightInk = contrastRatio(clampedRgb, INK_LIGHT);
+    const onAccent = crDarkInk >= crLightInk ? "111114" : "FFFFFF";
+
     return {
-      ...(target === "Dark" ? DARK : LIGHT),
-      button: a[idx],
-      "button-active": a[idx + 1],
-      "on-accent": a[4] || "FFFFFF",
+      button: rgbToHex(clampedRgb[0], clampedRgb[1], clampedRgb[2]),
+      "button-active": rgbToHex(hoverRgb[0], hoverRgb[1], hoverRgb[2]),
+      "on-accent": onAccent,
     };
   }
 
-  function applyScheme(target, accName) {
-    mode = target;
-    accent = accName;
-    accentsByMode[target] = accName;
-    root.dataset.amMode = target === "Light" ? "light" : "dark";
+  function extractDominantRgbFromPixels(data) {
+    const bins = Array.from({ length: 18 }, () => ({ weight: 0, r: 0, g: 0, b: 0 }));
+    let totalW = 0;
+    let avgR = 0;
+    let avgG = 0;
+    let avgB = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 128) continue;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const [h, s, l] = rgbToHsl(r, g, b);
+      avgR += r;
+      avgG += g;
+      avgB += b;
+      totalW += 1;
+      if (l < 0.09 || l > 0.92 || s < 0.14) continue;
+      const midL = 1 - Math.abs(2 * l - 1);
+      const w = s * s * (0.35 + 0.65 * midL);
+      const idx = Math.min(17, Math.floor(h * 18));
+      bins[idx].weight += w;
+      bins[idx].r += r * w;
+      bins[idx].g += g * w;
+      bins[idx].b += b * w;
+    }
+    let best = null;
+    for (const bin of bins) {
+      if (!best || bin.weight > best.weight) best = bin;
+    }
+    if (best && best.weight > 0.01) {
+      return [best.r / best.weight, best.g / best.weight, best.b / best.weight];
+    }
+    if (totalW > 0) return [avgR / totalW, avgG / totalW, avgB / totalW];
+    return hexToRgb(ACCENTS.Red[0]);
+  }
 
-    const p = buildPalette(target, accName);
+  function applyPaletteVars(p, accName = accent) {
     for (const k of Object.keys(p)) {
       root.style.setProperty("--spice-" + k, "#" + p[k].toLowerCase());
       root.style.setProperty(
@@ -729,41 +1143,296 @@
         [0, 2, 4].map((n) => parseInt(p[k].slice(n, n + 2), 16)).join(",")
       );
     }
+    const isGraphiteTone =
+      accName === "Graphite" ||
+      (accName === "Auto" && (p.button === ACCENTS.Graphite[0] || p.button === ACCENTS.Graphite[2]));
+    if (isGraphiteTone) root.dataset.amAccentTone = "graphite";
+    else delete root.dataset.amAccentTone;
+  }
+
+  function updateDynamicAccent(url) {
+    const targetUrl = url || currentCoverHttpUrl || extractCssCoverUrl();
+    if (!targetUrl) return;
+    const cached = coverColorCache.get(targetUrl);
+    if (cached) {
+      ++dynamicAccentReqId;
+      dynamicAccentRgb = cached;
+      if (accent === "Auto") applyPaletteVars(buildPalette(mode, "Auto"), "Auto");
+      return;
+    }
+    const reqId = ++dynamicAccentReqId;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      if (reqId !== dynamicAccentReqId) return;
+      try {
+        if (!dynamicAccentCanvas) {
+          dynamicAccentCanvas = document.createElement("canvas");
+          dynamicAccentCanvas.width = 24;
+          dynamicAccentCanvas.height = 24;
+        }
+        const ctx = dynamicAccentCanvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.clearRect(0, 0, 24, 24);
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const rgb = extractDominantRgbFromPixels(ctx.getImageData(0, 0, 24, 24).data);
+        if (coverColorCache.size >= MAX_COVER_COLOR_CACHE) {
+          const oldest = coverColorCache.keys().next().value;
+          coverColorCache.delete(oldest);
+        }
+        coverColorCache.set(targetUrl, rgb);
+        dynamicAccentRgb = rgb;
+        if (accent === "Auto") applyPaletteVars(buildPalette(mode, "Auto"), "Auto");
+      } catch {
+        // Opaque/tainted image: retain current fallback accent cleanly
+      }
+    };
+    img.src = targetUrl;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4b. System Auto Light/Dark (zero idle CPU, zero startup flash)
+  //     Spotify's Windows CEF host forces prefers-color-scheme: dark regardless
+  //     of Windows' AppsUseLightTheme setting. When SpotiVault's local companion
+  //     is installed, Auto reads the live Windows theme from /api/health on
+  //     startup, Auto toggle, and window focus (zero idle polling; standalone
+  //     installs never touch localhost and fall back cleanly to matchMedia).
+  // ---------------------------------------------------------------------------
+  const SYSTEM_MQL =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: light)")
+      : null;
+  let cachedCompanionMode = null; // "Light" | "Dark" | null
+  let companionThemeInFlight = false;
+  let lastCompanionThemeCheck = 0;
+
+  function hasLocalVaultCompanion() {
+    const cfg = window.Spicetify?.Config;
+    if (Array.isArray(cfg?.custom_apps) && cfg.custom_apps.includes("local-vault")) return true;
+    if (Array.isArray(cfg?.extensions) && cfg.extensions.some((e) => String(e).includes("local-vault"))) return true;
+    return Boolean(document.getElementById("lv-search-browse-btn"));
+  }
+
+  function getSystemMode() {
+    if (SYSTEM_MQL?.matches) return "Light";
+    if (
+      AM_OS === "windows" &&
+      hasLocalVaultCompanion() &&
+      (cachedCompanionMode === "Light" || cachedCompanionMode === "Dark")
+    ) {
+      return cachedCompanionMode;
+    }
+    return "Dark";
+  }
+
+  function syncSystemThemeFromCompanion({ force = false } = {}) {
+    if (modeSource !== "system" || AM_OS !== "windows") return;
+    if (typeof fetch !== "function" || !hasLocalVaultCompanion()) return;
+    const now = Date.now();
+    if (companionThemeInFlight || (!force && now - lastCompanionThemeCheck < 1500)) return;
+    companionThemeInFlight = true;
+    lastCompanionThemeCheck = now;
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1200) : 0;
+    Promise.resolve()
+      .then(() =>
+        fetch("http://127.0.0.1:48721/api/health", {
+          cache: "no-store",
+          signal: ctrl?.signal,
+        })
+      )
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((data) => {
+        const raw = typeof data?.system_theme === "string" ? data.system_theme.toLowerCase() : "";
+        if (raw !== "light" && raw !== "dark") return;
+        const resolved = raw === "light" ? "Light" : "Dark";
+        const changed = cachedCompanionMode !== resolved;
+        cachedCompanionMode = resolved;
+        if (modeSource === "system" && (resolved !== mode || changed)) {
+          applyScheme(resolved, accentsByMode[resolved] || accent, "system", { skipCompanionProbe: true });
+          placeButtons();
+          syncPickerControls();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (timer) clearTimeout(timer);
+        companionThemeInFlight = false;
+      });
+  }
+
+  function isValidAccent(name) {
+    return name === "Auto" || Boolean(ACCENTS[name]);
+  }
+
+  function buildPalette(target, accName) {
+    const isDark = target === "Dark";
+    if (accName === "Auto") {
+      const clamped = dynamicAccentRgb
+        ? clampAccentForMode(dynamicAccentRgb, target)
+        : (() => {
+            const fb = ACCENTS[baseAccent] || ACCENTS.Red;
+            const idx = isDark ? 0 : 2;
+            return {
+              button: fb[idx],
+              "button-active": fb[idx + 1],
+              "on-accent": isDark ? fb[4] || "FFFFFF" : fb[5] || fb[4] || "FFFFFF",
+            };
+          })();
+      return {
+        ...(isDark ? DARK : LIGHT),
+        ...clamped,
+      };
+    }
+    const a = ACCENTS[accName] || ACCENTS.Red;
+    const idx = isDark ? 0 : 2;
+    const onAccent = isDark ? (a[4] || "FFFFFF") : (a[5] || a[4] || "FFFFFF");
+    return {
+      ...(isDark ? DARK : LIGHT),
+      button: a[idx],
+      "button-active": a[idx + 1],
+      "on-accent": onAccent,
+    };
+  }
+
+  function persistScheme() {
     try {
-      localStorage.setItem(SCHEME_KEY, JSON.stringify({ sig, mode: target, accent: accName, accents: accentsByMode }));
+      localStorage.setItem(
+        SCHEME_KEY,
+        JSON.stringify({
+          sig,
+          mode,
+          modeSource,
+          accent,
+          accents: accentsByMode,
+          ...(cachedCompanionMode ? { lastSystemMode: cachedCompanionMode } : {}),
+        })
+      );
     } catch {}
   }
 
-  function initScheme() {
+  function applyScheme(target, accName, nextModeSource = modeSource, { skipCompanionProbe = false } = {}) {
+    modeSource = nextModeSource === "system" ? "system" : "manual";
+    mode = modeSource === "system" ? getSystemMode() : target === "Light" ? "Light" : "Dark";
+    accent = isValidAccent(accName) ? accName : "Red";
+    accentsByMode[mode] = accent;
+    root.dataset.amMode = mode === "Light" ? "light" : "dark";
+    root.dataset.amModeSource = modeSource;
+    root.dataset.amAccent = accent.toLowerCase();
+
+    applyPaletteVars(buildPalette(mode, accent));
+    if (accent === "Auto") updateDynamicAccent();
+    persistScheme();
+    if (modeSource === "system" && !skipCompanionProbe) {
+      syncSystemThemeFromCompanion({ force: true });
+    }
+  }
+
+  // Synchronous pre-hydration before first paint so System Auto / saved Light/Dark never flashes
+  (function prehydrateScheme() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SCHEME_KEY) || "null");
+      if (!saved) return;
+      if (saved.lastSystemMode === "Light" || saved.lastSystemMode === "Dark") {
+        cachedCompanionMode = saved.lastSystemMode;
+      }
+      const preSource = saved.modeSource === "system" ? "system" : "manual";
+      const preMode = preSource === "system" ? getSystemMode() : saved.mode === "Light" ? "Light" : saved.mode === "Dark" ? "Dark" : null;
+      if (!preMode) return;
+      const preAcc = isValidAccent(saved.accent) ? saved.accent : "Red";
+      modeSource = preSource;
+      mode = preMode;
+      accent = preAcc;
+      root.dataset.amMode = preMode === "Light" ? "light" : "dark";
+      root.dataset.amModeSource = preSource;
+      root.dataset.amAccent = preAcc.toLowerCase();
+      applyPaletteVars(buildPalette(preMode, preAcc));
+    } catch {}
+  })();
+
+  if (SYSTEM_MQL) {
+    const onSystemThemeChange = () => {
+      if (modeSource !== "system") return;
+      const sysMode = getSystemMode();
+      applyScheme(sysMode, accentsByMode[sysMode] || accent, "system", { skipCompanionProbe: true });
+      placeButtons();
+      syncPickerControls();
+    };
+    if (typeof SYSTEM_MQL.addEventListener === "function") {
+      SYSTEM_MQL.addEventListener("change", onSystemThemeChange);
+    } else if (typeof SYSTEM_MQL.addListener === "function") {
+      SYSTEM_MQL.addListener(onSystemThemeChange);
+    }
+  }
+
+  // Zero-polling Windows OS theme sync: re-check companion only when returning focus to Spotify
+  addEventListener("focus", () => {
+    if (modeSource === "system") syncSystemThemeFromCompanion();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && modeSource === "system") syncSystemThemeFromCompanion();
+  });
+
+  function tryInitSchemeOnce() {
+    const saved = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(SCHEME_KEY) || "null");
+      } catch {
+        return null;
+      }
+    })();
+
+    // Temporarily sample the underlying colors.css base scheme without triggering flash if already hydrated
+    const prevInline = {};
     for (const k of Object.keys(buildPalette("Dark", "Red"))) {
+      prevInline["--spice-" + k] = root.style.getPropertyValue("--spice-" + k);
+      prevInline["--spice-rgb-" + k] = root.style.getPropertyValue("--spice-rgb-" + k);
       root.style.removeProperty("--spice-" + k);
       root.style.removeProperty("--spice-rgb-" + k);
     }
     const main = readHex("main");
     const btn = readHex("button");
-    if (!main || !btn) return setTimeout(initScheme, 250);
+    if (!main || !btn) {
+      for (const [k, v] of Object.entries(prevInline)) {
+        if (v) root.style.setProperty(k, v);
+      }
+      return false;
+    }
 
     base = isHexLight(main) ? "Light" : "Dark";
     root.dataset.amMode = base === "Light" ? "light" : "dark";
+    root.dataset.amModeSource = "manual";
     baseAccent = Object.keys(ACCENTS).find((n) => ACCENTS[n][base === "Dark" ? 0 : 2] === btn) || "Red";
+    root.dataset.amAccent = baseAccent.toLowerCase();
+    if (baseAccent === "Graphite") root.dataset.amAccentTone = "graphite";
+    else delete root.dataset.amAccentTone;
     sig = main + btn;
     mode = base;
+    modeSource = "manual";
     accent = baseAccent;
     accentsByMode = { [base]: baseAccent };
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(SCHEME_KEY) || "null");
-      if (saved && saved.sig === sig && (saved.mode === "Dark" || saved.mode === "Light")) {
-        accentsByMode = {};
-        for (const m of ["Dark", "Light"]) {
-          if (ACCENTS[saved.accents?.[m]]) accentsByMode[m] = saved.accents[m];
-        }
-        applyScheme(saved.mode, ACCENTS[saved.accent] ? saved.accent : baseAccent);
+    if (saved && saved.sig === sig) {
+      accentsByMode = {};
+      for (const m of ["Dark", "Light"]) {
+        if (isValidAccent(saved.accents?.[m])) accentsByMode[m] = saved.accents[m];
       }
-    } catch {}
+      const nextSource = saved.modeSource === "system" ? "system" : "manual";
+      const nextMode = nextSource === "system" ? getSystemMode() : saved.mode === "Light" ? "Light" : "Dark";
+      const nextAcc = isValidAccent(saved.accent) ? saved.accent : accentsByMode[nextMode] || baseAccent;
+      applyScheme(nextMode, nextAcc, nextSource);
+    } else if (saved) {
+      persistScheme();
+    }
 
-    closePicker();
+    closePicker(true);
     placeButtons();
+    return true;
+  }
+
+  function initScheme() {
+    retryUntil("schemeInit", tryInitSchemeOnce, { intervalMs: 250, maxAttempts: 45 });
   }
 
   new MutationObserver((mutations) => {
@@ -866,8 +1535,9 @@
       if (!switcher) {
         [switcher, switchTip] = makeButton("am-scheme-switch", () => {
           const to = mode === "Dark" ? "Light" : "Dark";
-          applyScheme(to, accentsByMode[to] || accent);
+          applyScheme(to, accentsByMode[to] || accent, "manual");
           placeButtons();
+          syncPickerControls();
         });
       }
       dress(switcher, switchTip, arrow, mode === "Dark" ? "Switch to Light Glass" : "Switch to Dark Glass", mode === "Dark" ? SUN : MOON);
@@ -890,10 +1560,71 @@
   }
 
   let picker = null;
+  let closingPicker = null;
+  let pickerCloseTimer = 0;
   let tips = [];
 
+  function syncPickerControls() {
+    if (!picker) return;
+    const modeIdx = modeSource === "system" ? 2 : mode === "Light" ? 1 : 0;
+    const modeSeg = picker.querySelector('[data-am-seg="mode"]');
+    if (modeSeg) {
+      modeSeg.style.setProperty("--am-seg-idx", String(modeIdx));
+      modeSeg.querySelectorAll(".am-seg-btn").forEach((btn, i) => {
+        btn.classList.toggle("active", i === modeIdx);
+      });
+    }
+    const clarityOpts = ["liquid", "frosted", "clear"];
+    const clarityIdx = Math.max(0, clarityOpts.indexOf(glassPrefs.clarity));
+    const claritySeg = picker.querySelector('[data-am-seg="clarity"]');
+    if (claritySeg) {
+      claritySeg.style.setProperty("--am-seg-idx", String(clarityIdx));
+      claritySeg.querySelectorAll(".am-seg-btn").forEach((btn, i) => {
+        btn.classList.toggle("active", i === clarityIdx);
+      });
+    }
+    picker.querySelectorAll(".am-swatch-btn").forEach((btn) => {
+      const name = btn.dataset.amSwatch || "";
+      btn.setAttribute("aria-checked", String(name === accent));
+      if (name !== "Auto" && ACCENTS[name]) {
+        btn.style.setProperty("--am-swatch", "#" + ACCENTS[name][mode === "Dark" ? 0 : 2]);
+        if (name === "Graphite" && mode === "Dark") {
+          btn.style.setProperty("--am-swatch-dot", "#18181b");
+        } else {
+          btn.style.removeProperty("--am-swatch-dot");
+        }
+      }
+    });
+  }
+
+  function makeSegment(segName, options, activeIndex, onSelect) {
+    const row = document.createElement("div");
+    row.className = "am-picker-segment";
+    row.dataset.amSeg = segName;
+    row.style.setProperty("--am-seg-idx", String(Math.max(0, activeIndex)));
+    const pill = document.createElement("span");
+    pill.className = "am-seg-pill";
+    pill.setAttribute("aria-hidden", "true");
+    row.append(pill);
+
+    options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "am-seg-btn" + (idx === activeIndex ? " active" : "");
+      btn.textContent = opt.label;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        row.style.setProperty("--am-seg-idx", String(idx));
+        row.querySelectorAll(".am-seg-btn").forEach((x, i) => x.classList.toggle("active", i === idx));
+        onSelect(opt.id);
+      };
+      row.append(btn);
+    });
+    return row;
+  }
+
   function openPicker() {
-    closePicker();
+    closePicker(true);
     dotTip?.hide?.();
     picker = document.createElement("div");
     picker.id = "am-accent-picker";
@@ -908,47 +1639,70 @@
     swatchRow.className = "am-swatch-row";
     swatchRow.setAttribute("role", "radiogroup");
     swatchRow.setAttribute("aria-label", "Accent colour");
-    for (const name of Object.keys(ACCENTS)) {
+
+    const swatchNames = ["Auto", ...Object.keys(ACCENTS)];
+    for (const name of swatchNames) {
       const b = document.createElement("button");
-      b.className = "am-swatch-btn";
+      b.className = "am-swatch-btn" + (name === "Auto" ? " am-swatch-auto" : "");
+      b.dataset.amSwatch = name;
       b.setAttribute("role", "radio");
       b.setAttribute("aria-checked", String(name === accent));
-      b.setAttribute("aria-label", name);
-      const tip = window.Spicetify?.Tippy?.(b, { content: name, ...Spicetify.TippyProps, placement: "bottom", trigger: "mouseenter" });
+      const label = name === "Auto" ? "Auto (Album Art)" : name;
+      b.setAttribute("aria-label", label);
+      const tip = window.Spicetify?.Tippy?.(b, { content: label, ...Spicetify.TippyProps, placement: "bottom", trigger: "mouseenter" });
       if (tip) tips.push(tip);
-      else b.title = name;
-      b.style.setProperty("--am-swatch", "#" + ACCENTS[name][mode === "Dark" ? 0 : 2]);
+      else b.title = label;
+      if (name !== "Auto") {
+        b.style.setProperty("--am-swatch", "#" + ACCENTS[name][mode === "Dark" ? 0 : 2]);
+        if (name === "Graphite" && mode === "Dark") {
+          b.style.setProperty("--am-swatch-dot", "#18181b");
+        }
+      }
       b.onclick = (e) => {
         e.stopPropagation();
-        applyScheme(mode, name);
+        applyScheme(mode, name, modeSource);
         placeButtons();
-        swatchRow.querySelectorAll("button").forEach((btn) => {
-          btn.setAttribute("aria-checked", String(btn.getAttribute("aria-label") === name));
-        });
+        syncPickerControls();
       };
       swatchRow.append(b);
     }
     picker.append(swatchRow);
 
-    const clarityRow = document.createElement("div");
-    clarityRow.className = "am-picker-segment";
-    for (const opt of [
+    const modeIdx = modeSource === "system" ? 2 : mode === "Light" ? 1 : 0;
+    const modeRow = makeSegment(
+      "mode",
+      [
+        { id: "Dark", label: "Dark" },
+        { id: "Light", label: "Light" },
+        { id: "System", label: "Auto" },
+      ],
+      modeIdx,
+      (id) => {
+        if (id === "System") {
+          const sysMode = getSystemMode();
+          applyScheme(sysMode, accentsByMode[sysMode] || accent, "system");
+        } else {
+          applyScheme(id, accentsByMode[id] || accent, "manual");
+        }
+        placeButtons();
+        syncPickerControls();
+      }
+    );
+    picker.append(modeRow);
+
+    const clarityOpts = [
       { id: "liquid", label: "Liquid" },
       { id: "frosted", label: "Frosted" },
       { id: "clear", label: "Clear" },
-    ]) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "am-seg-btn" + (glassPrefs.clarity === opt.id ? " active" : "");
-      btn.textContent = opt.label;
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        applyGlassPrefs({ clarity: opt.id });
-        clarityRow.querySelectorAll(".am-seg-btn").forEach((x) => x.classList.remove("active"));
-        btn.classList.add("active");
-      };
-      clarityRow.append(btn);
-    }
+    ];
+    const clarityRow = makeSegment(
+      "clarity",
+      clarityOpts,
+      Math.max(0, clarityOpts.findIndex((o) => o.id === glassPrefs.clarity)),
+      (id) => {
+        applyGlassPrefs({ clarity: id });
+      }
+    );
     picker.append(clarityRow);
 
     const auraBtn = document.createElement("button");
@@ -993,6 +1747,21 @@
       btnGroup.append(row);
     }
 
+    const compactRow = document.createElement("button");
+    compactRow.type = "button";
+    compactRow.className = "am-picker-toggle" + (glassPrefs.compactPlayer ? " active" : "");
+    compactRow.setAttribute("role", "switch");
+    compactRow.setAttribute("aria-checked", String(glassPrefs.compactPlayer));
+    compactRow.innerHTML = `<span>Compact Player</span><span class="am-switch-pill"><span></span></span>`;
+    compactRow.onclick = (e) => {
+      e.stopPropagation();
+      const nextVal = !glassPrefs.compactPlayer;
+      applyGlassPrefs({ compactPlayer: nextVal });
+      compactRow.classList.toggle("active", nextVal);
+      compactRow.setAttribute("aria-checked", String(nextVal));
+    };
+    btnGroup.append(compactRow);
+
     const hoverVolRow = document.createElement("button");
     hoverVolRow.type = "button";
     hoverVolRow.className = "am-picker-toggle" + (glassPrefs.hoverVolume ? " active" : "");
@@ -1018,13 +1787,42 @@
     dot.setAttribute("aria-expanded", "true");
   }
 
-  function closePicker() {
+  function closePicker(immediate = false) {
+    if (pickerCloseTimer) {
+      clearTimeout(pickerCloseTimer);
+      pickerCloseTimer = 0;
+    }
+    if (closingPicker) {
+      closingPicker.remove();
+      closingPicker = null;
+    }
     if (!picker) return;
     for (const t of tips) t.destroy?.();
     tips = [];
-    picker.remove();
+    const el = picker;
     picker = null;
     dot?.setAttribute("aria-expanded", "false");
+    if (immediate === true) {
+      el.remove();
+      return;
+    }
+    closingPicker = el;
+    el.classList.add("am-closing");
+    const onAnimEnd = (e) => {
+      if (e.target !== el) return;
+      finish();
+    };
+    const finish = () => {
+      el.removeEventListener("animationend", onAnimEnd);
+      if (pickerCloseTimer) {
+        clearTimeout(pickerCloseTimer);
+        pickerCloseTimer = 0;
+      }
+      if (closingPicker === el) closingPicker = null;
+      el.remove();
+    };
+    el.addEventListener("animationend", onAnimEnd);
+    pickerCloseTimer = setTimeout(finish, 220);
   }
 
   document.addEventListener(
@@ -1044,8 +1842,8 @@
     },
     true
   );
-  addEventListener("resize", closePicker);
-  addEventListener("blur", closePicker);
+  addEventListener("resize", () => closePicker(true));
+  addEventListener("blur", () => closePicker(true));
 
   let placing = false;
   const navBarObs = new MutationObserver(() => {
@@ -1059,13 +1857,165 @@
       }, 60);
     }
   });
-  (function bindNavBarObs() {
-    const nav = document.getElementById("global-nav-bar");
-    if (!nav) return setTimeout(bindNavBarObs, 400);
-    navBarObs.observe(nav, { childList: true, subtree: true });
-    placeButtons();
-  })();
+  retryUntil(
+    "navBarObs",
+    () => {
+      const nav = document.getElementById("global-nav-bar");
+      if (!nav) return false;
+      navBarObs.observe(nav, { childList: true, subtree: true });
+      placeButtons();
+      return true;
+    },
+    { intervalMs: 350, maxAttempts: 40 }
+  );
 
+  // DevTools diagnostic & runtime control helper: window.LiquidGlass.diagnose()
+  function diagnose({ log = true } = {}) {
+    const hooks = healStructuralLandmarks();
+    const healedHooks = hooks.filter((h) => h.status === "healed").map((h) => h.id);
+    const brokenHooks = hooks.filter((h) => h.required && h.status === "missing").map((h) => h.id);
+    const missingOptional = hooks.filter((h) => !h.required && h.status === "missing").map((h) => h.id);
+    const report = {
+      version: VERSION,
+      os: AM_OS,
+      mode,
+      modeSource,
+      accent,
+      clarity: glassPrefs.clarity,
+      healthy: brokenHooks.length === 0,
+      healedHooks,
+      brokenHooks,
+      missingOptional,
+      startup: { ...startupState },
+      hooks,
+    };
+    if (log && typeof console !== "undefined") {
+      const badge = report.healthy
+        ? healedHooks.length
+          ? `HEALED (${healedHooks.length} structural fallbacks active)`
+          : "HEALTHY"
+        : `DEGRADED (${brokenHooks.length} missing required hooks)`;
+      console.info(`[Liquid Glass v${VERSION}] ${badge} · mode=${mode} (${modeSource}) · accent=${accent} · clarity=${glassPrefs.clarity}`);
+      if (typeof console.table === "function") {
+        console.table(hooks.map(({ id, required, status, tag }) => ({ id, required, status, tag })));
+      }
+    }
+    return report;
+  }
+
+  window.LiquidGlass = {
+    version: VERSION,
+    diagnose,
+    getPrefs: () => ({
+      mode,
+      modeSource,
+      accent,
+      ...glassPrefs,
+      playerButtons: { ...glassPrefs.playerButtons },
+    }),
+    setMode: (nextMode) => {
+      if (String(nextMode).toLowerCase() === "auto" || String(nextMode).toLowerCase() === "system") {
+        const sys = getSystemMode();
+        applyScheme(sys, accentsByMode[sys] || accent, "system");
+      } else {
+        const resolved = String(nextMode).toLowerCase() === "light" ? "Light" : "Dark";
+        applyScheme(resolved, accentsByMode[resolved] || accent, "manual");
+      }
+      placeButtons();
+      syncPickerControls();
+    },
+    setAccent: (name) => {
+      if (!isValidAccent(name)) return false;
+      applyScheme(mode, name, modeSource);
+      placeButtons();
+      syncPickerControls();
+      return true;
+    },
+    setClarity: (clarity) => {
+      if (!["liquid", "frosted", "clear"].includes(clarity)) return false;
+      applyGlassPrefs({ clarity });
+      syncPickerControls();
+      return true;
+    },
+    refreshDynamicAccent: () => {
+      if (accent === "Auto") updateDynamicAccent();
+    },
+    _color: {
+      hexToRgb,
+      rgbToHex,
+      rgbToHsl,
+      hslToRgb,
+      relativeLuminance,
+      contrastRatio,
+      clampAccentForMode,
+      extractDominantRgbFromPixels,
+    },
+  };
+
+  // Single post-mount self-check: silent when healthy (optional hooks never spam boot logs)
+  setTimeout(() => {
+    const rep = diagnose({ log: false });
+    const requiredHealed = rep.hooks.filter((h) => h.required && h.status === "healed").map((h) => h.id);
+    if (requiredHealed.length || rep.brokenHooks.length) {
+      console.info(
+        `[Liquid Glass v${VERSION}] Structural fallback active (healed: ${requiredHealed.join(", ") || "none"}; missing: ${rep.brokenHooks.join(", ") || "none"}). Run LiquidGlass.diagnose() for details.`
+      );
+    }
+  }, 2500);
+
+  // Bind all bounded startup observers/listeners after every constant & helper is initialized
+  retryUntil(
+    "topBarStyleObs",
+    () => {
+      const mv = document.getElementById("main-view");
+      if (!mv) return false;
+      topBarStyleObs.observe(mv, { attributes: true, attributeFilter: ["style"], subtree: true });
+      return true;
+    },
+    { intervalMs: 350, maxAttempts: 40 }
+  );
+
+  retryUntil(
+    "playerListener",
+    () => {
+      if (!window.Spicetify?.Player?.addEventListener) return false;
+      Spicetify.Player.addEventListener("songchange", syncCover);
+      syncCover();
+      return true;
+    },
+    { intervalMs: 350, maxAttempts: 45 }
+  );
+
+  retryUntil(
+    "historyListener",
+    () => {
+      const history = window.Spicetify?.Platform?.History;
+      if (!history) return false;
+      const onRoute = (loc) => {
+        const cls = document.documentElement.classList;
+        cls.toggle("am-home", loc.pathname === "/");
+        cls.toggle("am-search", loc.pathname.startsWith("/search"));
+        cls.toggle("am-feed", loc.pathname === "/content-feed");
+        cls.toggle("am-local-vault", loc.pathname.startsWith("/local-vault"));
+        cls.toggle("am-marketplace", loc.pathname.startsWith("/marketplace"));
+        flagViews();
+      };
+      history.listen((loc) => {
+        document.documentElement.classList.remove("am-main-scrolled");
+        document.querySelector("#main-view .main-topBar-container, #main-view .am-topbar")?.style.setProperty("--am-tb", "0");
+        onRoute(loc);
+        document
+          .querySelector(".main-view-container__scroll-node > [data-overlayscrollbars-viewport], .am-main-scroller")
+          ?.style.removeProperty("--am-tail");
+        queueViews();
+      });
+      onRoute(history.location);
+      return true;
+    },
+    { intervalMs: 300, maxAttempts: 45 }
+  );
+
+  healStructuralLandmarks();
   tagCovers();
   queueViews();
   initScheme();
